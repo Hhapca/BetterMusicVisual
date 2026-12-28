@@ -12,11 +12,11 @@ Un popup giradischi in ASCII sulla schermata di blocco Android. Il vinile gira m
 
 ## Installazione
 
-Se scarichi l'APK dal browser, Google Play Protect può fermarlo con l'avviso "App bloccata per proteggere il tuo dispositivo. Questa app può richiedere l'accesso a dati sensibili". Succede a tutte le app installate da file che chiedono l'accesso alle notifiche. Puntina lo usa solo per sapere titolo, artista e copertina di ciò che ascolti, e il codice è tutto qui.
+Se scarichi l'APK dal browser, Google Play Protect può fermarlo con l'avviso "App bloccata per proteggere il tuo dispositivo. Questa app può richiedere l'accesso a dati sensibili". Può succedere a qualsiasi app scaricata dal browser che chiede l'accesso alle notifiche. Puntina lo usa solo per sapere titolo, artista e copertina di ciò che ascolti, e il codice è tutto qui.
 
 La strada consigliata passa da [Obtainium](https://github.com/ImranR98/Obtainium/releases/latest), un'app libera che installa e aggiorna le app direttamente dalla loro fonte:
 
-1. Installa Obtainium (su quasi tutti i telefoni va bene il file `app-release.apk`) e aprilo.
+1. Installa Obtainium ([download diretto](https://github.com/ImranR98/Obtainium/releases/latest/download/app-release.apk)) e aprilo.
 2. Tocca *Aggiungi app*, incolla questo indirizzo e tocca *Aggiungi*:
 
    ```
