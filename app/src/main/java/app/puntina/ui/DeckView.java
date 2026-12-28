@@ -80,6 +80,10 @@ public final class DeckView extends TextureView implements TextureView.SurfaceTe
         setSurfaceTextureListener(this);
     }
 
+    public void setRealSpeed(boolean real) {
+        deck.setRpm(real ? Deck.REAL : Deck.SLOW);
+    }
+
     public void setDemo(boolean demo) {
         this.demo = demo;
     }

@@ -43,6 +43,7 @@ public class SceneTest {
     @Test
     public void wholeRecordIsInView() {
         Scene scene = new Scene(145);
+        scene.setCover(plain(0xFFFFFF));
         scene.draw(new Deck());
         int left = 0, right = 0, top = 0, bottom = 0;
         for (int i = 0; i < scene.paper.length; i++) {
@@ -113,6 +114,7 @@ public class SceneTest {
     @Test
     public void redTipRestsOffTheRecordAndMovesInwards() {
         Scene scene = new Scene(145);
+        scene.setCover(plain(0xFFFFFF));
         Deck deck = new Deck();
         scene.draw(deck);
         float rest = redTip(scene);
@@ -124,6 +126,27 @@ public class SceneTest {
         float last = redTip(scene);
         assertTrue(rest + " > " + first + " > " + last, rest > first + 0.04f && first > last + 0.06f);
         assertTrue(rest < 0.98f);
+    }
+
+    private static Cover plain(int colour) {
+        int[] px = new int[64 * 64];
+        Arrays.fill(px, colour);
+        return new Cover(px, 64, 64);
+    }
+
+    @Test
+    public void stripForTheTitleStaysBlackWithEveryCover() {
+        Scene scene = new Scene(150);
+        for (int colour : new int[] {0xFFFFFF, 0xFF0000, 0x00FF00, 0x2040FF, 0xFFE000}) {
+            scene.setCover(plain(colour));
+            Deck deck = new Deck();
+            deck.settle(true, 0.5f);
+            scene.draw(deck);
+            for (int i = at(scene, 0, 0.69f); i < scene.paper.length; i++) {
+                int c = scene.paper[i];
+                assertTrue((c >> 16 & 255) < 16 && (c >> 8 & 255) < 16 && (c & 255) < 16);
+            }
+        }
     }
 
     /** How far across the popup the red tip is, 0..1. */

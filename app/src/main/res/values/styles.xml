@@ -10,11 +10,4 @@
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
 
-    <style name="Puntina.Deck">
-        <item name="android:windowAnimationStyle">@null</item>
-        <!-- The phone's own wallpaper stays in view around the popup. -->
-        <item name="android:windowIsTranslucent">true</item>
-        <item name="android:windowShowWallpaper">true</item>
-        <item name="android:windowBackground">@android:color/transparent</item>
-    </style>
 </resources>

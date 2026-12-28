@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only used to place a window over the lock screen. It cannot read the screen. The one kind of notice it
+     gets says that a window has opened, so that the popup can step aside for the camera or a call. -->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeWindowStateChanged"
+    android:accessibilityFeedbackType="feedbackVisual"
+    android:canRetrieveWindowContent="false"
+    android:description="@string/service_description"
+    android:notificationTimeout="50"
+    android:settingsActivity="app.puntina.ui.SetupActivity" />

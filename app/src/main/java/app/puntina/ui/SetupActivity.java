@@ -23,7 +23,6 @@ import android.widget.Toast;
 import app.puntina.Prefs;
 import app.puntina.R;
 import app.puntina.music.MusicService;
-import java.util.Locale;
 
 /** Two permissions, three switches, one preview. */
 public final class SetupActivity extends Activity {
@@ -54,7 +53,7 @@ public final class SetupActivity extends Activity {
     protected void onResume() {
         super.onResume();
         page.removeAllViews();
-        boolean music = canReadMusic(), overlay = Settings.canDrawOverlays(this), ready = music && overlay;
+        boolean music = canReadMusic(), overlay = canShowPopup(), ready = music && overlay;
 
         TextView art = text(getString(R.string.setup_art), 13, AMBER);
         art.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -67,26 +66,26 @@ public final class SetupActivity extends Activity {
         page.addView(text(getString(ready ? R.string.ready_text : R.string.setup_text), 14, SOFT), gap(6));
 
         page.addView(step(music, R.string.step_music, R.string.step_music_why, v -> openMusicAccess()), gap(20));
-        page.addView(step(overlay, R.string.step_overlay, R.string.step_overlay_why, v -> open(
-                new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())))), gap(12));
+        page.addView(step(overlay, R.string.step_overlay, R.string.step_overlay_why, v -> openPopupAccess()), gap(12));
 
         if (!ready && Build.VERSION.SDK_INT >= 33) {
             page.addView(help(R.string.blocked_title, R.string.blocked_text), gap(12));
         }
-        if (isPickyPhone()) page.addView(help(R.string.picky_title, R.string.picky_text), gap(12));
 
         page.addView(option(Prefs.ENABLED, R.string.option_enabled), gap(24));
         page.addView(option(Prefs.KEEP_ON, R.string.option_keep_on), gap(4));
         page.addView(option(Prefs.REAL_SPEED, R.string.option_real_speed), gap(4));
 
         Button preview = button(getString(R.string.preview), ready);
-        preview.setOnClickListener(v -> startActivity(
-                new Intent(this, DeckActivity.class).putExtra(DeckActivity.PREVIEW, true)));
+        preview.setOnClickListener(v -> {
+            if (!PopupService.preview()) Toast.makeText(this, R.string.preview_needs, Toast.LENGTH_LONG).show();
+        });
         page.addView(preview, gap(20));
         page.addView(text(getString(R.string.popup_help), 13, SOFT), gap(10));
         Button reset = button(getString(R.string.reset), false);
         reset.setOnClickListener(v -> {
             Prefs.resetPlace(this);
+            PopupService.placeAgain();
             Toast.makeText(this, R.string.reset_done, Toast.LENGTH_SHORT).show();
         });
         page.addView(reset, gap(14));
@@ -94,9 +93,17 @@ public final class SetupActivity extends Activity {
     }
 
     private boolean canReadMusic() {
-        String on = Settings.Secure.getString(getContentResolver(), "enabled_notification_listeners");
+        return isOn("enabled_notification_listeners", MusicService.class);
+    }
+
+    private boolean canShowPopup() {
+        return isOn(Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, PopupService.class);
+    }
+
+    private boolean isOn(String setting, Class<?> service) {
+        String on = Settings.Secure.getString(getContentResolver(), setting);
         if (on == null) return false;
-        ComponentName self = new ComponentName(this, MusicService.class);
+        ComponentName self = new ComponentName(this, service);
         for (String name : on.split(":")) if (self.equals(ComponentName.unflattenFromString(name))) return true;
         return false;
     }
@@ -111,6 +118,15 @@ public final class SetupActivity extends Activity {
         open(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
     }
 
+    private void openPopupAccess() {
+        // Most phones scroll to the app and highlight it; the others just open the list.
+        String self = new ComponentName(this, PopupService.class).flattenToString();
+        Bundle at = new Bundle();
+        at.putString(":settings:fragment_args_key", self);
+        open(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+                .putExtra(":settings:fragment_args_key", self).putExtra(":settings:show_fragment_args", at));
+    }
+
     private boolean open(Intent intent) {
         try {
             startActivity(intent);
@@ -118,12 +134,6 @@ public final class SetupActivity extends Activity {
         } catch (ActivityNotFoundException | SecurityException e) {
             return false;
         }
-    }
-
-    /** Makers that add their own switches for showing an app over the lock screen. */
-    private static boolean isPickyPhone() {
-        String maker = Build.MANUFACTURER.toLowerCase(Locale.ROOT);
-        return maker.matches("xiaomi|redmi|poco|oppo|realme|oneplus|vivo|iqoo|honor|huawei");
     }
 
     // ---- pieces of the page ---------------------------------------------------------------------

@@ -1,12 +1,7 @@
 package app.puntina.music;
 
-import android.app.KeyguardManager;
 import android.app.Notification;
-import android.content.BroadcastReceiver;
 import android.content.ComponentName;
-import android.content.Context;
-import android.content.Intent;
-import android.content.IntentFilter;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
@@ -20,14 +15,11 @@ import android.media.session.PlaybackState;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
-import android.os.PowerManager;
-import android.provider.Settings;
 import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
 import android.util.Log;
-import app.puntina.Prefs;
 import app.puntina.core.Cover;
-import app.puntina.ui.DeckActivity;
+import app.puntina.core.Vinyl;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
@@ -36,8 +28,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Follows the media sessions of every player on the phone, and puts the turntable
- * over the lock screen when the screen goes off while music plays.
+ * Follows the media sessions of every player on the phone and keeps {@link Now} up to date.
  */
 public final class MusicService extends NotificationListenerService {
     private static final String TAG = "BetterMusicVisual";
@@ -54,16 +45,9 @@ public final class MusicService extends NotificationListenerService {
     private ComponentName self;
     private MediaController current;
     private boolean connected;
-    private String songKey = "";
+    private String songKey = "", album = "";
     private Object coverSource;
     private int coverJob;
-    /** The person went back to the normal lock screen: leave them there until the screen goes off again. */
-    private static boolean dismissed;
-
-    public static void dismissUntilScreenOff() {
-        dismissed = true;
-    }
-
     private final MediaSessionManager.OnActiveSessionsChangedListener onSessions = this::follow;
 
     private final MediaController.Callback onPlayer = new MediaController.Callback() {
@@ -83,15 +67,6 @@ public final class MusicService extends NotificationListenerService {
         }
     };
 
-    private final BroadcastReceiver onScreen = new BroadcastReceiver() {
-        @Override
-        public void onReceive(Context context, Intent intent) {
-            dismissed = false;
-            refresh();
-            if (Now.playing) show();
-        }
-    };
-
     private final Runnable settleStopped = () -> {
         Now.playing = false;
         Now.changed();
@@ -105,7 +80,6 @@ public final class MusicService extends NotificationListenerService {
         try {
             sessions.addOnActiveSessionsChangedListener(onSessions, self, main);
             connected = true;
-            registerReceiver(onScreen, new IntentFilter(Intent.ACTION_SCREEN_OFF));
             follow(sessions.getActiveSessions(self));
         } catch (SecurityException e) {
             // Some phones connect the service a moment before the access is really there.
@@ -130,7 +104,6 @@ public final class MusicService extends NotificationListenerService {
         if (!connected) return;
         connected = false;
         sessions.removeOnActiveSessionsChangedListener(onSessions);
-        unregisterReceiver(onScreen);
         main.removeCallbacksAndMessages(null);
         for (MediaController c : controllers) c.unregisterCallback(onPlayer);
         controllers.clear();
@@ -166,10 +139,8 @@ public final class MusicService extends NotificationListenerService {
 
         main.removeCallbacks(settleStopped);
         if (playing) {
-            boolean started = !Now.playing;
             Now.playing = true;
             Now.changed();
-            if (started && isLockedOrDark()) show();
         } else if (Now.playing) {
             main.postDelayed(settleStopped, isPaused(current) ? PAUSE_GRACE_MS : GAP_GRACE_MS);
             Now.changed();
@@ -207,6 +178,7 @@ public final class MusicService extends NotificationListenerService {
         String artist = first(m, MediaMetadata.METADATA_KEY_ARTIST, MediaMetadata.METADATA_KEY_ALBUM_ARTIST,
                 MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE);
         if (title.isEmpty()) return;
+        album = first(m, MediaMetadata.METADATA_KEY_ALBUM);
         Now.title = title;
         Now.artist = artist;
         if (s != null) {
@@ -300,10 +272,12 @@ public final class MusicService extends NotificationListenerService {
     private void load(Object source, Maker maker) {
         coverSource = source;
         final int job = ++coverJob;
+        final String by = Now.artist, from = album;
         worker.execute(() -> {
             Cover made = null;
             try {
                 made = maker.make();
+                if (made != null) made.with(Vinyl.pressing(by, from));
             } catch (Exception e) {
                 Log.w(TAG, "Could not read the cover", e);
             }
@@ -334,23 +308,5 @@ public final class MusicService extends NotificationListenerService {
         int[] px = new int[w * h];
         soft.getPixels(px, 0, w, 0, 0, w, h);
         return new Cover(px, w, h);
-    }
-
-    // ---- the lock screen ------------------------------------------------------------------------
-
-    private boolean isLockedOrDark() {
-        return !getSystemService(PowerManager.class).isInteractive()
-                || getSystemService(KeyguardManager.class).isKeyguardLocked();
-    }
-
-    private void show() {
-        if (dismissed || !Prefs.get(this, Prefs.ENABLED) || !Settings.canDrawOverlays(this)) return;
-        try {
-            startActivity(new Intent(this, DeckActivity.class)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION
-                            | Intent.FLAG_ACTIVITY_NO_USER_ACTION));
-        } catch (RuntimeException e) {
-            Log.w(TAG, "Could not open the turntable", e);
-        }
     }
 }

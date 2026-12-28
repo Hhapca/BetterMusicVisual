@@ -1,6 +1,6 @@
 # BetterMusicVisual
 
-Un popup giradischi in ASCII sulla schermata di blocco Android. Il vinile gira mentre ascolti e la copertina del brano è sull'etichetta e sulla custodia.
+Un popup giradischi in ASCII sulla schermata di blocco Android. Galleggia sulla tua schermata senza sostituirla: orologio, widget e scorciatoie restano i tuoi. Il vinile gira mentre ascolti, porta la copertina del brano e ne prende i colori.
 
 ![Il popup: custodia, vinile ambra che gira e braccio con la punta rossa](docs/anteprima.gif)
 
@@ -26,26 +26,30 @@ La strada consigliata passa da [Obtainium](https://github.com/ImranR98/Obtainium
 3. Installa BetterMusicVisual da lì e aprila.
 4. Attiva i due permessi, nell'ordine in cui li mostra:
    - **Accesso alle notifiche**: serve a sapere titolo, artista e copertina.
-   - **Mostra sopra altre app**: serve ad aprire il popup da solo.
+   - **Accessibilità**: è l'unico modo che Android offre per galleggiare sulla schermata di blocco senza sostituirla. L'app non può leggere lo schermo.
 5. Fai partire un brano e blocca il telefono.
 
 Con un computer e il debug USB attivo puoi usare anche `adb install BetterMusicVisual.apk`. Il file si scarica [da qui](https://github.com/Hhapca/BetterMusicVisual/raw/main/download/BetterMusicVisual.apk).
 
 **L'interruttore è bloccato?** Android 13 e successivi lo fanno con le app che non arrivano da uno store. Prova una volta l'interruttore, poi apri *Informazioni app*, tocca i tre puntini in alto a destra e scegli *Consenti impostazioni con limitazioni*.
 
-**Xiaomi, Oppo, vivo e simili:** in *Informazioni app* consenti anche *Mostra su schermata di blocco* e *Apri nuove finestre in background*, se ci sono.
+**App bancarie:** alcune non si aprono se è attivo un servizio di accessibilità di un'app che non arriva da uno store. In quel caso spegni il servizio quando ti servono.
 
 ## Uso
 
 - Trascina il popup per spostarlo. Pizzicalo, o tira l'angolo, per cambiarne la misura. Può essere alto al massimo metà schermo e resta dove lo lasci.
-- Scorri in su fuori dal popup per sbloccare.
-- Torna indietro per vedere la schermata di blocco normale, con le notifiche. Il popup torna la volta dopo.
+- Tutto quello che sta fuori dal popup funziona come sempre. Se tocchi la schermata di blocco, il popup si fa da parte per qualche secondo e poi torna.
+- Compare solo con la musica in riproduzione e lo schermo bloccato. Lascia il posto a chiamate, sveglie e fotocamera.
 
-Mentre il popup è aperto vedi lo sfondo e un orologio, ma non l'elenco delle notifiche né il riquadro musicale di sistema. Se home e schermata di blocco hanno sfondi diversi, Android può mostrare quello della home.
+### Il colore del vinile
+
+Lo sceglie dalla copertina, una volta per brano: un secondo colore della copertina se c'è, altrimenti il complementare. Le copertine in bianco e nero hanno il vinile ambra.
+
+I colori delle edizioni originali non sono disponibili senza internet, quindi ci sono solo quelli inseriti a mano in `Vinyl.java`. Se vuoi aggiungerne uno, apri una segnalazione con artista, album e colore.
 
 ## Privacy
 
-BetterMusicVisual non ha il permesso di usare internet, non raccoglie dati e non conserva quello che ascolti. Titolo, artista e copertina arrivano dal player già attivo sul telefono e restano in memoria solo per disegnare il popup. Il contenuto delle altre notifiche non viene letto.
+BetterMusicVisual non ha il permesso di usare internet, non raccoglie dati e non conserva quello che ascolti. Titolo, artista e copertina arrivano dal player già attivo sul telefono e restano in memoria solo per disegnare il popup. Il contenuto delle altre notifiche non viene letto. Il servizio di accessibilità non può leggere lo schermo: riceve solo l'avviso che si è aperta un'altra finestra, per farsi da parte.
 
 ## Compilare
 
@@ -60,22 +64,22 @@ Senza una chiave propria l'APK viene firmato con quella di prova. Per usarne una
 | Dove | Cosa |
 | --- | --- |
 | `core/` | Il disegno a caratteri, in Java puro, con i test |
-| `music/` | Segue i player attivi e apre il popup |
+| `music/` | Segue i player attivi |
 | `ui/` | Il popup e la schermata di configurazione |
 
 ---
 
 ## English
 
-An ASCII turntable popup for the Android lock screen. The record spins while you listen and wears the cover of the song. The cover is on the label and on the sleeve. It works with any player that shows Android's media controls, has no ads and no internet access, and needs Android 8 or later.
+An ASCII turntable popup for the Android lock screen. The record spins while you listen and wears the cover of the song. It floats over your own lock screen without replacing it: clock, widgets and shortcuts stay yours. The record takes its colour from the cover. It works with any player that shows Android's media controls, has no ads and no internet access, and needs Android 8 or later.
 
 1. Install [Obtainium](https://github.com/ImranR98/Obtainium/releases/latest), tap *Add App*, paste `https://raw.githubusercontent.com/Hhapca/BetterMusicVisual/main/download/BetterMusicVisual.apk` and install BetterMusicVisual from there. Opened from a browser, [the APK](https://github.com/Hhapca/BetterMusicVisual/raw/main/download/BetterMusicVisual.apk) can be stopped by Google Play Protect, as happens to sideloaded apps that ask for notification access. BetterMusicVisual uses it only for the title, artist and cover of what is playing.
-2. Open BetterMusicVisual and turn on the two permissions: notification access (to know the song) and display over other apps (to open the popup).
+2. Open BetterMusicVisual and turn on the two permissions: notification access (to know the song) and accessibility (the only way Android offers to float over the lock screen; the app cannot read the screen). Some banking apps refuse to open while such a service is on.
 3. Play something and lock the phone.
 
 If a switch is greyed out, try it once, then open *App info*, tap the three dots and choose *Allow restricted settings*.
 
-Drag the popup to move it, pinch it or pull its corner to resize it, swipe up beside it to unlock, go back for the normal lock screen. While it is open you see your wallpaper and a clock, not the list of notifications.
+Drag the popup to move it, pinch it or pull its corner to resize it. Touch the lock screen beside it and it steps aside for a few seconds.
 
 BetterMusicVisual collects nothing: titles and covers come from the player already running on the phone and are only used to draw the popup.
 

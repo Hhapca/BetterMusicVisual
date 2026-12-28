@@ -2,9 +2,6 @@
 <!-- There is no INTERNET permission on purpose: what you listen to cannot leave the phone. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Lets the turntable open by itself when the screen goes off while music plays. -->
-    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
-
     <uses-feature android:glEsVersion="0x00020000" android:required="true" />
 
     <application
@@ -24,14 +21,19 @@
             </intent-filter>
         </activity>
 
-        <activity
-            android:name=".ui.DeckActivity"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|keyboard|keyboardHidden|navigation"
-            android:excludeFromRecents="true"
-            android:exported="false"
-            android:launchMode="singleInstance"
-            android:taskAffinity=""
-            android:theme="@style/Puntina.Deck" />
+        <!-- Android lets only an accessibility service place a window over the lock screen. It cannot read the screen. -->
+        <service
+            android:name=".ui.PopupService"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/popup_service" />
+        </service>
 
         <!-- The only official way to know what any player is playing. Notifications are never read or kept. -->
         <service

@@ -2,14 +2,15 @@ package app.puntina.core;
 
 /**
  * The popup's picture as a grid of characters: a black turntable seen from the front, its whole
- * amber, see-through record, the big head of the arm on it, and the sleeve leaning behind on the left.
+ * see-through record, the big head of the arm on it, and the sleeve leaning behind on the left. Below it
+ * the picture fades to black, to leave a clear place for the title.
  * Plain Java, no Android in here, so the same picture can be made and tested on a computer.
  */
 public final class Scene {
     /** Height of a character cell divided by its width. */
     public static final float ASPECT = 1.7f;
     /** Height of the popup divided by its width. */
-    public static final float RATIO = 0.64f;
+    public static final float RATIO = 0.82f;
     /** Characters across the whole screen. A larger popup holds more of them, not larger ones. */
     public static final int ACROSS_SCREEN = 165;
     /** From empty to full, ordered by how much ink each character has in the bundled font. */
@@ -21,9 +22,11 @@ public final class Scene {
     private static final float FAR = (float) Math.sqrt(EYE_Y * EYE_Y + EYE_Z * EYE_Z), DOWN = EYE_Y / FAR, AHEAD = EYE_Z / FAR;
     /** Moves the picture so that the centre of the record falls here, in widths of the popup. */
     private static final float SHIFT_X = 0.520f - 0.5f + ZOOM * EYE_X / FAR, SHIFT_Y = 0.395f - RATIO / 2;
+    /** From here down there is only black, for title and artist. */
+    private static final float FADE_FROM = 0.625f, FADE_TO = 0.672f;
 
     // The base: a rounded slab, turned a little.
-    private static final float TOP = -0.10f, BOTTOM = -0.42f, BASE_X = 0.09f, BASE_Z = -0.10f, HALF_X = 1.17f, HALF_Z = 0.98f, ROUND = 0.10f;
+    private static final float TOP = -0.10f, BOTTOM = -0.36f, BASE_X = 0.09f, BASE_Z = -0.10f, HALF_X = 1.17f, HALF_Z = 0.98f, ROUND = 0.10f;
     private static final float TURN = 0.21f;
 
     /** Corners of the sleeve in the picture, in widths of the popup: top left, top right, bottom right, bottom left. */
@@ -46,6 +49,11 @@ public final class Scene {
 
     private final float[] sleeveU, sleeveV; // place on the sleeve, NaN where it is not seen
 
+    // What the record's colour touches is repainted when the song changes, never during a song.
+    private static final byte FIXED = 0, GROOVES = 1, RUN_OUT = 2, RIM = 3, EDGE = 4, GLOW = 5;
+    private final byte[] part;
+    private final float[] side, gain, shine; // how much light from the left, how bright, how much sheen
+
     private Cover cover;
 
     public Scene(int cols) {
@@ -62,6 +70,10 @@ public final class Scene {
         arm = new int[n * 2];
         sleeveU = new float[n * 2];
         sleeveV = new float[n * 2];
+        part = new byte[n * 2];
+        side = new float[n * 2];
+        gain = new float[n * 2];
+        shine = new float[n * 2];
         for (int k = 0; k < n * 2; k++) paintStill(k);
         setCover(Cover.generated(""));
     }
@@ -70,6 +82,7 @@ public final class Scene {
         this.cover = cover;
         float[] out = new float[3];
         for (int k = 0; k < n * 2; k++) {
+            if (part[k] != FIXED) still[k] = vinylColour(k, cover.vinyl());
             if (Float.isNaN(sleeveU[k])) continue;
             float u = sleeveU[k], v = sleeveV[k];
             cover.sample(u, v, out);
@@ -112,14 +125,15 @@ public final class Scene {
         if (dy < 0 && q <= 1) {
             double turn = Math.atan2(z, x);
             wave[k] = (float) (turn * 3 + q * 8);
-            still[k] = q > LABEL ? amber(q, turn, x) : 0;
+            if (q > LABEL) light(k, q, turn, x);
             return;
         }
         if (dy < 0) {
             // The edge of the record has some thickness, and glows.
             float low = (-0.022f - EYE_Y) / dy;
             if (Math.hypot(EYE_X + dx * low, EYE_Z + dz * low) < 1) {
-                still[k] = Palette.mix(0xE07A2C, 0x8A3A12, 0.5f + x * 0.5f);
+                part[k] = EDGE;
+                side[k] = 0.5f + x * 0.5f;
                 return;
             }
             if (paintBase(k, dx, dy, dz)) return;
@@ -127,7 +141,11 @@ public final class Scene {
         if (paintSleeve(k)) return;
         // The room: nearly black, with a table just light enough to stand on.
         float wall = 0.052f - 0.02f * y(k) / RATIO, grain = (noise(k, 3) - 0.5f) * 0.012f;
-        still[k] = Palette.rgb(wall + grain, wall + grain, wall + grain + 0.003f);
+        still[k] = fade(k, Palette.rgb(wall + grain, wall + grain, wall + grain + 0.003f));
+    }
+
+    private int fade(int k, int c) {
+        return Palette.mix(c, 0x0A0A0B, (y(k) - FADE_FROM) / (FADE_TO - FADE_FROM));
     }
 
     private boolean paintBase(int k, float dx, float dy, float dz) {
@@ -136,11 +154,19 @@ public final class Scene {
         if (edge <= 0) {
             float r = (float) Math.sqrt(x * x + z * z), grain = (noise((int) Math.floor(x * 200), (int) Math.floor(z * 200)) - 0.5f) * 0.022f;
             float light = 0.118f - 0.022f * x + grain;
-            int c = Palette.rgb(light, light, light + 0.006f);
+            int c = 0;
             if (r > 1.05f && r < 1.085f) c = 0x55585D;                                      // rim of the platter
             else if (r < 1.05f) c = 0x070707;                                                // shadow under the record
-            else c = Palette.mix(c, 0xA8501A, 0.30f * (float) Math.exp(-(r - 1.085f) * 9)); // its glow on the base
-            still[k] = edge > -0.022f ? 0x8B8F94 : c;
+            else {
+                part[k] = GLOW; // its colour falls on the base
+                gain[k] = light;
+                shine[k] = 0.36f * (float) Math.exp(-(r - 1.085f) * 8);
+            }
+            if (edge > -0.022f) {
+                part[k] = FIXED;
+                c = 0x8B8F94;
+            }
+            still[k] = fade(k, c);
             return true;
         }
         for (int step = 1; step <= 40; step++) {
@@ -149,13 +175,13 @@ public final class Scene {
             float faceRight = (toBase(px + 0.02f, pz) - toBase(px - 0.02f, pz)) / 0.04f, depth = step / 40f;
             float light = (0.085f - 0.050f * Palette.clamp(faceRight, 0, 1)) * (1.1f - 0.6f * depth);
             boolean corner = faceRight > 0.35f && faceRight < 0.93f;
-            still[k] = corner ? Palette.scale(0x6C7075, 1.15f - 0.5f * depth) : Palette.rgb(light, light, light + 0.004f);
+            still[k] = fade(k, corner ? Palette.scale(0x6C7075, 1.15f - 0.5f * depth) : Palette.rgb(light, light, light + 0.004f));
             return true;
         }
         float x2 = EYE_X + dx * to, z2 = EYE_Z + dz * to, near = toBase(x2, z2);
         if (near < 0.30f && dy < 0) {
             float light = 0.040f * Palette.clamp(near / 0.30f, 0, 1);
-            if (!paintSleeve(k)) still[k] = Palette.rgb(light, light, light);
+            if (!paintSleeve(k)) still[k] = fade(k, Palette.rgb(light, light, light));
             return true;
         }
         return false;
@@ -184,23 +210,26 @@ public final class Scene {
         return (float) (h - Math.floor(h));
     }
 
-    /** See-through amber: golden where the light comes in, dark red away from it, with two sheens on the grooves. */
-    private static int amber(float q, double turn, float x) {
-        float side = Palette.clamp((float) (0.50 - x * 0.50 + 0.08 * Math.sin(turn * 2 + 1)), 0, 1);
+    /** How the light falls on the grooves: strong on the left, weak on the right, with two sheens. */
+    private void light(int k, float q, double turn, float x) {
         float glint = (float) (0.55 + 0.45 * Math.sin(q * 171) * Math.sin(q * 47 + 1));
         float near = (float) Math.pow(Math.max(0, Math.cos(turn - 1.95)), 16);
         float far = (float) Math.pow(Math.max(0, Math.cos(turn + 1.10)), 10);
         float band = (float) (0.84 + 0.10 * Math.sin(q * 41) + 0.07 * Math.sin(q * 97 + 2) + 0.05 * Math.sin(q * 260));
-        int c = Palette.mix(Palette.mix(0x340E05, 0x6E260E, side * 1.7f), 0xA8641D, side * 1.5f - 0.55f);
-        float k = band * (0.86f + 0.22f * side);
-        for (float gap : new float[] {0.53f, 0.625f, 0.70f, 0.79f, 0.885f}) if (Math.abs(q - gap) < 0.006f) k *= 0.55f;
-        boolean runOut = q < 0.515f;
-        if (runOut) {
-            k *= 0.60f;
-            c = Palette.mix(c, 0x330905, 0.62f);
-        }
-        c = Palette.mix(Palette.scale(c, k), 0xFFD3A0, (near * 0.46f + far * 0.24f) * glint * (runOut ? 0.4f : 1));
-        return q > 0.972f ? Palette.mix(c, 0xC9601F, 0.35f + 0.35f * side) : c;
+        for (float gap : new float[] {0.53f, 0.625f, 0.70f, 0.79f, 0.885f}) if (Math.abs(q - gap) < 0.006f) band *= 0.55f;
+        part[k] = q < 0.515f ? RUN_OUT : q > 0.972f ? RIM : GROOVES;
+        side[k] = Palette.clamp((float) (0.50 - x * 0.50 + 0.08 * Math.sin(turn * 2 + 1)), 0, 1);
+        gain[k] = band * (0.86f + 0.22f * side[k]) * (part[k] == RUN_OUT ? 0.60f : 1);
+        shine[k] = (near * 0.46f + far * 0.24f) * glint * (part[k] == RUN_OUT ? 0.4f : 1);
+    }
+
+    private int vinylColour(int k, Vinyl v) {
+        if (part[k] == EDGE) return Palette.mix(v.edgeLight, v.edgeDark, side[k]);
+        if (part[k] == GLOW) return fade(k, Palette.mix(Palette.rgb(gain[k], gain[k], gain[k] + 0.006f), v.glow, shine[k]));
+        int c = Palette.mix(Palette.mix(v.deep, v.middle, side[k] * 1.7f), v.light, side[k] * 1.5f - 0.55f);
+        if (part[k] == RUN_OUT) c = Palette.mix(c, v.runOut, 0.62f);
+        c = Palette.mix(Palette.scale(c, gain[k]), v.sheen, shine[k]);
+        return part[k] == RIM ? Palette.mix(c, v.rim, 0.35f + 0.35f * side[k]) : c;
     }
 
     // ---- the arm ---------------------------------------------------------------------------------
@@ -244,9 +273,9 @@ public final class Scene {
         return arm[k] == SHADOW ? Palette.scale(c, 0.5f) : c;
     }
 
-    /** The cover, a thin black ring, and a red glow where the vinyl shows at the paper's edge. */
+    /** The cover, a thin black ring, and a glow where the vinyl shows at the paper's edge. */
     private int label(float q, float u, float v, float[] out) {
-        if (q > 0.975f) return 0xA8371A;
+        if (q > 0.975f) return cover.vinyl().labelEdge;
         if (q > 0.915f && q < 0.95f) return 0x111010;
         if (q < 0.055f) return q < 0.035f ? 0xE8E6E2 : 0x77736E;
         cover.sample(u, v, out);

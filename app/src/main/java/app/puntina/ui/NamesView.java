@@ -9,7 +9,7 @@ import android.text.TextUtils;
 import android.view.View;
 import java.util.Locale;
 
-/** Title and artist in the dark space beside the sleeve. Everything grows with the popup. */
+/** Title and artist on the black strip under the record. Everything grows with the popup. */
 final class NamesView extends View {
     private final TextPaint titlePaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private final TextPaint artistPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
@@ -18,28 +18,28 @@ final class NamesView extends View {
     NamesView(Context context, Typeface font) {
         super(context);
         titlePaint.setTypeface(font);
-        titlePaint.setColor(0xFFF0EDE6);
+        titlePaint.setColor(0xFFFFFFFF);
+        titlePaint.setTextAlign(Paint.Align.CENTER);
         artistPaint.setTypeface(font);
-        artistPaint.setColor(0xFFB0ABA1);
-        titlePaint.setShadowLayer(8, 0, 1, 0xCC000000);
-        artistPaint.setShadowLayer(8, 0, 1, 0xCC000000);
+        artistPaint.setTextAlign(Paint.Align.CENTER);
     }
 
-    void setNames(String title, String artist) {
-        String t = title.toUpperCase(Locale.getDefault());
-        this.title = t.length() <= 24 ? t.trim().replaceAll("\\s+", ".") : t;
-        this.artist = artist.toUpperCase(Locale.getDefault());
+    /** @param tint colour of the record, for the artist's name */
+    void setNames(String title, String artist, int tint) {
+        this.title = title.trim().toUpperCase(Locale.getDefault());
+        this.artist = artist.trim().toUpperCase(Locale.getDefault());
+        artistPaint.setColor(0xFF000000 | tint);
         setContentDescription(title + ", " + artist);
         invalidate();
     }
 
     @Override
     protected void onDraw(Canvas canvas) {
-        float w = getWidth(), left = w * 0.468f, room = w * 0.487f;
-        CharSequence t = fit(title, titlePaint, w * 0.092f, w * 0.060f, room);
-        CharSequence a = fit(artist, artistPaint, w * 0.054f, w * 0.044f, room);
-        canvas.drawText(t, 0, t.length(), left, w * 0.128f, titlePaint);
-        canvas.drawText(a, 0, a.length(), left, w * 0.186f, artistPaint);
+        float w = getWidth(), room = w * 0.92f;
+        CharSequence t = fit(title, titlePaint, w * 0.092f, w * 0.062f, room);
+        CharSequence a = fit(artist, artistPaint, w * 0.054f, w * 0.046f, room);
+        canvas.drawText(t, 0, t.length(), w / 2, w * (artist.isEmpty() ? 0.768f : 0.745f), titlePaint);
+        canvas.drawText(a, 0, a.length(), w / 2, w * 0.797f, artistPaint);
     }
 
     /** Long names get smaller letters first, and are cut only after that. */

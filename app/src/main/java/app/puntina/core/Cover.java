@@ -7,6 +7,7 @@ public final class Cover {
     final float[] r = new float[SIZE * SIZE];
     final float[] g = new float[SIZE * SIZE];
     final float[] b = new float[SIZE * SIZE];
+    private Vinyl vinyl;
 
     /** @param px pixels as 0xRRGGBB, row by row. The centred square of a non-square picture is used. */
     public Cover(int[] px, int w, int h) {
@@ -31,7 +32,18 @@ public final class Cover {
                 b[k] = sb / n;
             }
         }
+        vinyl = Vinyl.matching(r, g, b);
         level();
+    }
+
+    public Vinyl vinyl() {
+        return vinyl;
+    }
+
+    /** Puts a record of a known colour in the sleeve. Call it before the cover is shown. */
+    public Cover with(Vinyl vinyl) {
+        if (vinyl != null) this.vinyl = vinyl;
+        return this;
     }
 
     /** Stretches the brightness part of the way to the full range: enough to read, still the same picture. */
