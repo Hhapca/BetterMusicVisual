@@ -6,7 +6,7 @@ Un popup giradischi in ASCII sulla schermata di blocco Android. Il vinile gira m
 
 - Funziona con qualsiasi player che mostra i comandi musicali di Android: YouTube Music, Spotify, Apple Music, Tidal, Deezer, file sul telefono.
 - Gratis, senza pubblicità. Non ha accesso a internet: quello che ascolti resta sul telefono.
-- Android 8 o successivo. Provata finora su un Android 14 emulato, non ancora su telefoni reali: se qualcosa non va, apri una segnalazione con modello e versione di Android.
+- Android 8 o successivo. Provata su un telefono reale con YouTube Music e su un Android 14 emulato: se sul tuo qualcosa non va, apri una segnalazione con modello e versione di Android.
 
 *English below.*
 
