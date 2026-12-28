@@ -6,7 +6,7 @@ Un popup giradischi in ASCII sulla schermata di blocco Android. Galleggia sulla 
 
 - Funziona con qualsiasi player che mostra i comandi musicali di Android: YouTube Music, Spotify, Apple Music, Tidal, Deezer, file sul telefono.
 - Gratis, senza pubblicità. Non ha accesso a internet: quello che ascolti resta sul telefono.
-- Android 8 o successivo. Provata su un telefono reale con YouTube Music e su un Android 14 emulato: se sul tuo qualcosa non va, apri una segnalazione con modello e versione di Android.
+- Android 8 o successivo. Provata su un telefono reale: se sul tuo qualcosa non va, apri una segnalazione con modello e versione di Android.
 
 *English below.*
 
@@ -31,7 +31,7 @@ La strada consigliata passa da [Obtainium](https://github.com/ImranR98/Obtainium
 
 Con un computer e il debug USB attivo puoi usare anche `adb install BetterMusicVisual.apk`. Il file si scarica [da qui](https://github.com/Hhapca/BetterMusicVisual/raw/main/download/BetterMusicVisual.apk).
 
-**L'interruttore è bloccato?** Android 13 e successivi lo fanno con le app che non arrivano da uno store. Prova una volta l'interruttore, poi apri *Informazioni app*, tocca i tre puntini in alto a destra e scegli *Consenti impostazioni con limitazioni*.
+**L'interruttore è bloccato, o Android nega l'accesso?** Android 13 e successivi lo fanno con le app che non arrivano da uno store. Prova una volta l'interruttore, poi apri *Informazioni app*, tocca i tre puntini in alto a destra e scegli *Consenti impostazioni con limitazioni*.
 
 **App bancarie:** alcune non si aprono se è attivo un servizio di accessibilità di un'app che non arriva da uno store. In quel caso spegni il servizio quando ti servono.
 
@@ -77,7 +77,7 @@ An ASCII turntable popup for the Android lock screen. The record spins while you
 2. Open BetterMusicVisual and turn on the two permissions: notification access (to know the song) and accessibility (the only way Android offers to float over the lock screen; the app cannot read the screen). Some banking apps refuse to open while such a service is on.
 3. Play something and lock the phone.
 
-If a switch is greyed out, try it once, then open *App info*, tap the three dots and choose *Allow restricted settings*.
+If a switch is greyed out, or Android says "App was denied access", try it once, then open *App info*, tap the three dots and choose *Allow restricted settings*.
 
 Drag the popup to move it, pinch it or pull its corner to resize it. Touch the lock screen beside it and it steps aside for a few seconds.
 
