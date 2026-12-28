@@ -15,6 +15,7 @@ import android.os.PowerManager;
 import android.os.SystemClock;
 import android.view.accessibility.AccessibilityEvent;
 import app.puntina.Prefs;
+import app.puntina.core.Presence;
 import app.puntina.music.Now;
 
 /**
@@ -23,26 +24,17 @@ import app.puntina.music.Now;
  */
 public final class PopupService extends AccessibilityService implements Now.Listener,
         SharedPreferences.OnSharedPreferenceChangeListener {
-    /** After a touch beside the popup: time for a PIN, a swipe, a look at the notifications. */
-    private static final long ASIDE_MS = 6000;
-    /** The tap that wakes the phone is not meant for the lock screen. */
-    private static final long WAKE_TAP_MS = 700;
-    /** Time to see the arm go back to its rest when the music stops. */
-    private static final long GOODBYE_MS = 2200;
-    private static final long PREVIEW_MS = 30000;
-
     private static PopupService running;
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private Popup popup;
-    private long awakeSince, asideUntil, stoppedAt, previewUntil;
-    /** Something else is on top of the lock screen: the camera, a call, an alarm. */
-    private boolean covered;
+    private final Presence presence = new Presence();
+    private long movedSeen;
 
     /** Shows the popup for a moment over whatever is open. False if the service is switched off. */
     static boolean preview() {
         if (running == null) return false;
-        running.previewUntil = SystemClock.elapsedRealtime() + PREVIEW_MS;
+        running.presence.preview(SystemClock.elapsedRealtime());
         running.update();
         return true;
     }
@@ -54,9 +46,7 @@ public final class PopupService extends AccessibilityService implements Now.List
     private final BroadcastReceiver onScreen = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
-            covered = false;
-            asideUntil = previewUntil = 0;
-            awakeSince = SystemClock.elapsedRealtime();
+            presence.screenChanged(SystemClock.elapsedRealtime(), !Intent.ACTION_SCREEN_OFF.equals(intent.getAction()));
             update();
         }
     };
@@ -88,10 +78,7 @@ public final class PopupService extends AccessibilityService implements Now.List
     }
 
     private void touchedBeside() {
-        long now = SystemClock.elapsedRealtime();
-        if (now - awakeSince < WAKE_TAP_MS) return;
-        asideUntil = now + ASIDE_MS;
-        previewUntil = 0;
+        presence.touchedBeside(SystemClock.elapsedRealtime());
         update();
     }
 
@@ -101,8 +88,13 @@ public final class PopupService extends AccessibilityService implements Now.List
         CharSequence from = event.getPackageName();
         if (from == null || !locked()) return;
         String app = from.toString();
-        if (app.equals(getPackageName()) || app.contains("systemui") || !event.isFullScreen()) return;
-        covered = true;
+        if (app.contains("systemui")) {
+            presence.uncovered();
+        } else if (event.isFullScreen() && !app.equals(getPackageName()) && !app.equals(Now.app)) {
+            presence.covered(); // the player itself may refresh its window behind the lock screen
+        } else {
+            return;
+        }
         update();
     }
 
@@ -112,8 +104,11 @@ public final class PopupService extends AccessibilityService implements Now.List
 
     @Override
     public void onNowChanged() {
-        stoppedAt = Now.playing ? 0 : stoppedAt == 0 ? SystemClock.elapsedRealtime() : stoppedAt;
-        popup.refresh(previewing());
+        if (Now.movedAt != movedSeen) {
+            movedSeen = Now.movedAt;
+            presence.musicMoved(movedSeen);
+        }
+        popup.refresh(presence.previewing(SystemClock.elapsedRealtime()));
         update();
     }
 
@@ -132,35 +127,28 @@ public final class PopupService extends AccessibilityService implements Now.List
         return getSystemService(KeyguardManager.class).isKeyguardLocked();
     }
 
-    private boolean previewing() {
-        return SystemClock.elapsedRealtime() < previewUntil;
-    }
-
     private void update() {
         long now = SystemClock.elapsedRealtime();
-        boolean awake = getSystemService(PowerManager.class).isInteractive(), locked = locked();
-        boolean leaving = stoppedAt > 0 && now - stoppedAt < GOODBYE_MS && popup.isShown();
-        boolean music = Prefs.get(this, Prefs.ENABLED) && (Now.playing || leaving);
+        boolean awake = getSystemService(PowerManager.class).isInteractive();
         boolean call = getSystemService(AudioManager.class).getMode() != AudioManager.MODE_NORMAL;
-
-        if (previewing() && awake) {
-            popup.refresh(true);
-            popup.show(false);
-        } else if (music && locked && awake && !covered && !call && now >= asideUntil) {
-            popup.refresh(false);
-            popup.show(Now.playing && Prefs.get(this, Prefs.KEEP_ON));
-        } else if (music && (locked || !awake)) {
-            popup.hide(awake && !covered && !call); // stays ready, out of sight
-        } else {
-            popup.remove();
+        switch (presence.state(now, Prefs.get(this, Prefs.ENABLED), Now.playing, locked(), awake, call)) {
+            case SHOWN:
+                popup.refresh(presence.previewing(now));
+                popup.show(Now.playing && Prefs.get(this, Prefs.KEEP_ON));
+                break;
+            case ASIDE:
+                popup.hide(true);
+                break;
+            case READY:
+                popup.hide(false);
+                break;
+            default:
+                popup.remove();
+                break;
         }
-
         main.removeCallbacks(later);
-        long next = Long.MAX_VALUE;
-        if (asideUntil > now) next = asideUntil - now;
-        if (previewUntil > now) next = Math.min(next, previewUntil - now);
-        if (leaving) next = Math.min(next, stoppedAt + GOODBYE_MS - now);
-        if (next != Long.MAX_VALUE) main.postDelayed(later, next + 20);
+        long next = presence.next(now);
+        if (next >= 0) main.postDelayed(later, next + 10);
     }
 
     private final Runnable later = this::update;

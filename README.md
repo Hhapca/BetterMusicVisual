@@ -38,8 +38,8 @@ Con un computer e il debug USB attivo puoi usare anche `adb install BetterMusicV
 ## Uso
 
 - Trascina il popup per spostarlo. Pizzicalo, o tira l'angolo, per cambiarne la misura. Può essere alto al massimo metà schermo e resta dove lo lasci.
-- Tutto quello che sta fuori dal popup funziona come sempre. Se tocchi la schermata di blocco, il popup si fa da parte per qualche secondo e poi torna.
-- Compare solo con la musica in riproduzione e lo schermo bloccato. Lascia il posto a chiamate, sveglie e fotocamera.
+- Tutto quello che sta fuori dal popup funziona come sempre. Con i comandi musicali il popup resta al suo posto; con gli altri tocchi, per esempio il PIN, si fa da parte e torna dopo qualche secondo.
+- Compare quando c'è musica e lo schermo è bloccato, e in pausa resta finché lo schermo non si spegne. Lascia il posto a chiamate, sveglie e fotocamera.
 
 ### Il colore del vinile
 
@@ -79,7 +79,7 @@ An ASCII turntable popup for the Android lock screen. The record spins while you
 
 If a switch is greyed out, or Android says "App was denied access", try it once, then open *App info*, tap the three dots and choose *Allow restricted settings*.
 
-Drag the popup to move it, pinch it or pull its corner to resize it. Touch the lock screen beside it and it steps aside for a few seconds.
+Drag the popup to move it, pinch it or pull its corner to resize it. It stays in place when you use the music controls of the lock screen; with other touches, such as a PIN, it steps aside for a few seconds.
 
 BetterMusicVisual collects nothing: titles and covers come from the player already running on the phone and are only used to draw the popup.
 

@@ -15,6 +15,10 @@ public final class Now {
     }
 
     public static String title = "", artist = "";
+    /** Package of the player. */
+    public static String app = "";
+    /** When the song last changed, was paused, started or moved. On the clock of SystemClock.elapsedRealtime(). */
+    public static long movedAt;
     public static volatile boolean playing;
     /** Null until something has played. */
     public static volatile Cover cover;
@@ -34,8 +38,13 @@ public final class Now {
         }
     }
 
-    static void setClock(long duration, long position, long at, float speed) {
+    /** @return true if the song is not where it would be by now: someone moved it */
+    static boolean setClock(long duration, long position, long at, float speed) {
+        Clock old = clock;
         clock = new Clock(duration, position, at, speed);
+        if (old.at == 0 || at == 0 || old.duration != duration) return false;
+        double expected = old.position + (at - old.at) * (double) old.speed;
+        return Math.abs(position - expected) > 2500;
     }
 
     /** How far into the song, 0..1. Players that give no length (radio) stay near the start. */

@@ -16,7 +16,7 @@
     <string name="option_keep_on">Schermo sempre acceso con la musica</string>
     <string name="option_real_speed">Velocità reale di un LP (33⅓ giri)</string>
     <string name="preview">Anteprima</string>
-    <string name="popup_help">Trascina il popup per spostarlo. Pizzicalo, o tira l’angolo, per cambiarne la misura. Se tocchi la schermata di blocco di fianco, si fa da parte per qualche secondo.</string>
+    <string name="popup_help">Trascina il popup per spostarlo. Pizzicalo, o tira l’angolo, per cambiarne la misura. Se tocchi la schermata di blocco di fianco, per esempio per il PIN, si fa da parte per qualche secondo.</string>
     <string name="reset">Torna al centro, misura normale</string>
     <string name="reset_done">Il popup è di nuovo al centro</string>
     <string name="preview_title">Prossimo brano</string>

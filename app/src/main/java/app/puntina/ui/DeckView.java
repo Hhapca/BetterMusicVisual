@@ -130,12 +130,14 @@ public final class DeckView extends TextureView implements TextureView.SurfaceTe
         Handler old = thread;
         thread = null;
         old.removeCallbacksAndMessages(null);
-        old.post(() -> {
-            close();
-            texture.release();
-            old.getLooper().quit();
-        });
-        return false; // released above, once drawing has really stopped
+        old.post(this::close);
+        old.getLooper().quitSafely();
+        try {
+            old.getLooper().getThread().join(500); // a frame at most: the next surface must not meet this one
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        return true;
     }
 
     @Override

@@ -15,6 +15,7 @@ import android.media.session.PlaybackState;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
 import android.util.Log;
@@ -46,6 +47,7 @@ public final class MusicService extends NotificationListenerService {
     private MediaController current;
     private boolean connected;
     private String songKey = "", album = "";
+    private int lastState = PlaybackState.STATE_NONE;
     private Object coverSource;
     private int coverJob;
     private final MediaSessionManager.OnActiveSessionsChangedListener onSessions = this::follow;
@@ -140,11 +142,10 @@ public final class MusicService extends NotificationListenerService {
         main.removeCallbacks(settleStopped);
         if (playing) {
             Now.playing = true;
-            Now.changed();
         } else if (Now.playing) {
             main.postDelayed(settleStopped, isPaused(current) ? PAUSE_GRACE_MS : GAP_GRACE_MS);
-            Now.changed();
         }
+        Now.changed(); // also while paused: the song can change then too
     }
 
     private static boolean isPlaying(MediaController c) {
@@ -181,13 +182,17 @@ public final class MusicService extends NotificationListenerService {
         album = first(m, MediaMetadata.METADATA_KEY_ALBUM);
         Now.title = title;
         Now.artist = artist;
+        Now.app = c.getPackageName();
         if (s != null) {
-            Now.setClock(m.getLong(MediaMetadata.METADATA_KEY_DURATION), s.getPosition(),
+            boolean moved = Now.setClock(m.getLong(MediaMetadata.METADATA_KEY_DURATION), s.getPosition(),
                     s.getLastPositionUpdateTime(), s.getPlaybackSpeed());
+            if (moved || s.getState() != lastState) Now.movedAt = SystemClock.elapsedRealtime();
+            lastState = s.getState();
         }
         String key = c.getPackageName() + '\n' + title + '\n' + artist;
         if (!key.equals(songKey)) {
             songKey = key;
+            Now.movedAt = SystemClock.elapsedRealtime();
             coverSource = null;
             main.removeCallbacks(giveUpOnCover);
             main.postDelayed(giveUpOnCover, COVER_GRACE_MS);
