@@ -1,0 +1,58 @@
+plugins {
+    id 'com.android.application'
+}
+
+// The signing key is private and lives outside the project. See README, "Build it yourself".
+def key = new Properties()
+def keyFile = file(System.getenv('PUNTINA_KEY') ?: "${rootDir}/../puntina-key/key.properties")
+if (keyFile.exists()) keyFile.withInputStream { key.load(it) }
+
+android {
+    namespace 'app.puntina'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'app.puntina'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+
+    signingConfigs {
+        if (!key.isEmpty()) {
+            release {
+                storeFile new File(keyFile.parentFile, key.getProperty('file'))
+                storePassword key.getProperty('password')
+                keyAlias key.getProperty('alias')
+                keyPassword key.getProperty('password')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            signingConfig signingConfigs.findByName('release') ?: signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    androidResources {
+        localeFilters += ['en', 'it']
+    }
+
+    lint {
+        abortOnError true
+    }
+}
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+}

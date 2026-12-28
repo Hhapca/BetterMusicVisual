@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setup_title">Un popup giradischi sulla schermata di blocco</string>
+    <string name="setup_text">Attiva questi due permessi, poi fai partire la musica e blocca il telefono.</string>
+    <string name="ready_title">Tutto pronto</string>
+    <string name="ready_text">Fai partire un brano in qualsiasi app e blocca il telefono. Quando lo riaccendi, il disco sta girando.</string>
+    <string name="step_music">Conoscere il brano</string>
+    <string name="step_music_why">Android lo chiama accesso alle notifiche. Puntina lo usa solo per titolo, artista e copertina di ciò che ascolti.</string>
+    <string name="step_overlay">Apparire sulla schermata di blocco</string>
+    <string name="step_overlay_why">Android lo chiama mostra sopra altre app. Serve ad aprire il giradischi da solo.</string>
+    <string name="turn_on">Attiva</string>
+    <string name="blocked_title">L’interruttore è bloccato?</string>
+    <string name="blocked_text">Android lo fa con le app che non arrivano da uno store. Prova una volta l’interruttore, poi apri le informazioni dell’app, tocca i tre puntini in alto a destra e scegli “Consenti impostazioni con limitazioni”. Poi torna qui.</string>
+    <string name="picky_title">Un passo in più su questo telefono</string>
+    <string name="picky_text">Nelle informazioni dell’app, tra le altre autorizzazioni, consenti anche “Mostra su schermata di blocco” e “Apri nuove finestre in background”, se ci sono.</string>
+    <string name="open_app_info">Apri informazioni app</string>
+    <string name="option_enabled">Giradischi attivo</string>
+    <string name="option_keep_on">Schermo sempre acceso con la musica</string>
+    <string name="option_real_speed">Velocità reale di un LP (33⅓ giri)</string>
+    <string name="preview">Anteprima</string>
+    <string name="popup_help">Trascina il popup per spostarlo. Pizzicalo, o tira l’angolo, per cambiarne la misura.</string>
+    <string name="reset">Torna al centro, misura normale</string>
+    <string name="reset_done">Il popup è di nuovo al centro</string>
+    <string name="preview_title">Prossimo brano</string>
+    <string name="preview_artist">Anteprima</string>
+    <string name="privacy">Gratis, senza pubblicità. Puntina non ha accesso a internet: quello che ascolti resta sul telefono.\n\nCodice libero, licenza MIT. Font: JetBrains Mono e League Gothic, licenza SIL Open Font.</string>
+    <string name="swipe_hint">scorri in su per sbloccare</string>
+</resources>
