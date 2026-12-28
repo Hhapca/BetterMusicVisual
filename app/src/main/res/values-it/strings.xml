@@ -5,7 +5,7 @@
     <string name="ready_title">Tutto pronto</string>
     <string name="ready_text">Fai partire un brano in qualsiasi app e blocca il telefono. Quando lo riaccendi, il disco sta girando.</string>
     <string name="step_music">Conoscere il brano</string>
-    <string name="step_music_why">Android lo chiama accesso alle notifiche. Puntina lo usa solo per titolo, artista e copertina di ciò che ascolti.</string>
+    <string name="step_music_why">Android lo chiama accesso alle notifiche. BetterMusicVisual lo usa solo per titolo, artista e copertina di ciò che ascolti.</string>
     <string name="step_overlay">Apparire sulla schermata di blocco</string>
     <string name="step_overlay_why">Android lo chiama mostra sopra altre app. Serve ad aprire il giradischi da solo.</string>
     <string name="turn_on">Attiva</string>
@@ -23,6 +23,6 @@
     <string name="reset_done">Il popup è di nuovo al centro</string>
     <string name="preview_title">Prossimo brano</string>
     <string name="preview_artist">Anteprima</string>
-    <string name="privacy">Gratis, senza pubblicità. Puntina non ha accesso a internet: quello che ascolti resta sul telefono.\n\nCodice libero, licenza MIT. Font: JetBrains Mono e League Gothic, licenza SIL Open Font.</string>
+    <string name="privacy">Gratis, senza pubblicità. BetterMusicVisual non ha accesso a internet: quello che ascolti resta sul telefono.\n\nCodice libero, licenza MIT. Font: JetBrains Mono e League Gothic, licenza SIL Open Font.</string>
     <string name="swipe_hint">scorri in su per sbloccare</string>
 </resources>

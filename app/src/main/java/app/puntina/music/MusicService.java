@@ -40,7 +40,7 @@ import java.util.concurrent.Executors;
  * over the lock screen when the screen goes off while music plays.
  */
 public final class MusicService extends NotificationListenerService {
-    private static final String TAG = "Puntina";
+    private static final String TAG = "BetterMusicVisual";
     /** Between two songs players stop for a moment: do not react to that. A real pause shows sooner. */
     private static final long GAP_GRACE_MS = 2500, PAUSE_GRACE_MS = 700;
     /** Title and picture often arrive one after the other. */

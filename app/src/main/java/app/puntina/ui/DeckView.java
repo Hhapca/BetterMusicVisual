@@ -32,7 +32,7 @@ import java.nio.FloatBuffer;
  * All drawing happens on a thread of its own.
  */
 public final class DeckView extends TextureView implements TextureView.SurfaceTextureListener {
-    private static final String TAG = "Puntina";
+    private static final String TAG = "BetterMusicVisual";
     private static final long FRAME_MS = 33, RESTING_MS = 500;
 
     private static final String VERTEX =

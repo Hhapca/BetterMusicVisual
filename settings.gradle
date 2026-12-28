@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = 'puntina'
+rootProject.name = 'BetterMusicVisual'
 include ':app'

@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">Puntina</string>
+    <string name="app_name" translatable="false">BetterMusicVisual</string>
     <string name="setup_art" translatable="false">".------------------------.\n|     .-\"\"\"\"\"\"-.     (o) |\n|   .\'  .--.  \'.    //   |\n|  /  .\'    \'.  \\  //    |\n| |  :   ()   :  |//     |\n|  \\  \'.    .\'  /#/      |\n|   \'.  \'--\'  .\'         |\n|     \'-....-\'     [ > ] |\n\'------------------------\'"</string>
     <string name="setup_title">A turntable popup on your lock screen</string>
     <string name="setup_text">Turn on these two permissions, then play something and lock the phone.</string>
     <string name="ready_title">All set</string>
     <string name="ready_text">Play a song in any app and lock the phone. When you wake it, the record is spinning.</string>
     <string name="step_music">Know the song</string>
-    <string name="step_music_why">Android calls it notification access. Puntina only uses it for the title, artist and cover of what is playing.</string>
+    <string name="step_music_why">Android calls it notification access. BetterMusicVisual only uses it for the title, artist and cover of what is playing.</string>
     <string name="step_overlay">Show over the lock screen</string>
     <string name="step_overlay_why">Android calls it display over other apps. It lets the turntable open by itself.</string>
     <string name="turn_on">Turn on</string>
@@ -25,6 +25,6 @@
     <string name="reset_done">The popup is back in the centre</string>
     <string name="preview_title">Next song</string>
     <string name="preview_artist">Preview</string>
-    <string name="privacy">Free, no ads. Puntina has no internet access: what you listen to stays on your phone.\n\nOpen source, MIT licence. Fonts: JetBrains Mono and League Gothic, SIL Open Font License.</string>
+    <string name="privacy">Free, no ads. BetterMusicVisual has no internet access: what you listen to stays on your phone.\n\nOpen source, MIT licence. Fonts: JetBrains Mono and League Gothic, SIL Open Font License.</string>
     <string name="swipe_hint">swipe up to unlock</string>
 </resources>
