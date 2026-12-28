@@ -6,13 +6,13 @@ Un popup giradischi in ASCII sulla schermata di blocco Android. Il vinile gira m
 
 - Funziona con qualsiasi player che mostra i comandi musicali di Android: YouTube Music, Spotify, Apple Music, Tidal, Deezer, file sul telefono.
 - Gratis, senza pubblicità. Non ha accesso a internet: quello che ascolti resta sul telefono.
-- Android 8 o successivo.
+- Android 8 o successivo. Provata finora su un Android 14 emulato, non ancora su telefoni reali: se qualcosa non va, apri una segnalazione con modello e versione di Android.
 
 *English below.*
 
 ## Installazione
 
-1. Scarica `Puntina.apk` dalla pagina [Releases](../../releases/latest) sul telefono e aprilo. Se Android lo chiede, consenti l'installazione dal browser o dal gestore file.
+1. Sul telefono, **[scarica Puntina.apk](https://github.com/Hhapca/BetterMusicVisual/raw/main/download/Puntina.apk)** e aprilo. Se Android lo chiede, consenti l'installazione dal browser o dal gestore file.
 2. Apri Puntina e attiva i due permessi, nell'ordine in cui li mostra:
    - **Accesso alle notifiche**: serve a sapere titolo, artista e copertina.
    - **Mostra sopra altre app**: serve ad aprire il popup da solo.
@@ -56,7 +56,7 @@ Senza una chiave propria l'APK viene firmato con quella di prova. Per usarne una
 
 An ASCII turntable popup for the Android lock screen. The record spins while you listen and wears the cover of the song. The cover is on the label and on the sleeve. It works with any player that shows Android's media controls, has no ads and no internet access, and needs Android 8 or later.
 
-1. Download `Puntina.apk` from [Releases](../../releases/latest) on the phone and open it.
+1. On the phone, **[download Puntina.apk](https://github.com/Hhapca/BetterMusicVisual/raw/main/download/Puntina.apk)** and open it.
 2. Open Puntina and turn on the two permissions: notification access (to know the song) and display over other apps (to open the popup).
 3. Play something and lock the phone.
 
