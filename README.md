@@ -12,11 +12,24 @@ Un popup giradischi in ASCII sulla schermata di blocco Android. Il vinile gira m
 
 ## Installazione
 
-1. Sul telefono, **[scarica Puntina.apk](https://github.com/Hhapca/BetterMusicVisual/raw/main/download/Puntina.apk)** e aprilo. Se Android lo chiede, consenti l'installazione dal browser o dal gestore file.
-2. Apri Puntina e attiva i due permessi, nell'ordine in cui li mostra:
+Se scarichi l'APK dal browser, Google Play Protect può fermarlo con l'avviso "App bloccata per proteggere il tuo dispositivo. Questa app può richiedere l'accesso a dati sensibili". Succede a tutte le app installate da file che chiedono l'accesso alle notifiche. Puntina lo usa solo per sapere titolo, artista e copertina di ciò che ascolti, e il codice è tutto qui.
+
+La strada consigliata passa da [Obtainium](https://github.com/ImranR98/Obtainium/releases/latest), un'app libera che installa e aggiorna le app direttamente dalla loro fonte:
+
+1. Installa Obtainium (su quasi tutti i telefoni va bene il file `app-release.apk`) e aprilo.
+2. Tocca *Aggiungi app*, incolla questo indirizzo e tocca *Aggiungi*:
+
+   ```
+   https://raw.githubusercontent.com/Hhapca/BetterMusicVisual/main/download/Puntina.apk
+   ```
+
+3. Installa Puntina da lì e aprila.
+4. Attiva i due permessi, nell'ordine in cui li mostra:
    - **Accesso alle notifiche**: serve a sapere titolo, artista e copertina.
    - **Mostra sopra altre app**: serve ad aprire il popup da solo.
-3. Fai partire un brano e blocca il telefono.
+5. Fai partire un brano e blocca il telefono.
+
+Con un computer e il debug USB attivo puoi usare anche `adb install Puntina.apk`. Il file si scarica [da qui](https://github.com/Hhapca/BetterMusicVisual/raw/main/download/Puntina.apk).
 
 **L'interruttore è bloccato?** Android 13 e successivi lo fanno con le app che non arrivano da uno store. Prova una volta l'interruttore, poi apri *Informazioni app*, tocca i tre puntini in alto a destra e scegli *Consenti impostazioni con limitazioni*.
 
@@ -56,7 +69,7 @@ Senza una chiave propria l'APK viene firmato con quella di prova. Per usarne una
 
 An ASCII turntable popup for the Android lock screen. The record spins while you listen and wears the cover of the song. The cover is on the label and on the sleeve. It works with any player that shows Android's media controls, has no ads and no internet access, and needs Android 8 or later.
 
-1. On the phone, **[download Puntina.apk](https://github.com/Hhapca/BetterMusicVisual/raw/main/download/Puntina.apk)** and open it.
+1. Install [Obtainium](https://github.com/ImranR98/Obtainium/releases/latest), tap *Add App*, paste `https://raw.githubusercontent.com/Hhapca/BetterMusicVisual/main/download/Puntina.apk` and install Puntina from there. Opened from a browser, [the APK](https://github.com/Hhapca/BetterMusicVisual/raw/main/download/Puntina.apk) can be stopped by Google Play Protect, as happens to sideloaded apps that ask for notification access. Puntina uses it only for the title, artist and cover of what is playing.
 2. Open Puntina and turn on the two permissions: notification access (to know the song) and display over other apps (to open the popup).
 3. Play something and lock the phone.
 
