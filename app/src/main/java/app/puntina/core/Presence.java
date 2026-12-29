@@ -30,12 +30,13 @@ public final class Presence {
     private static final long NEVER = Long.MIN_VALUE / 2;
 
     private long wokeAt = NEVER, touchedAt = NEVER, asideFrom = NEVER, asideUntil = NEVER, musicButtonAt = NEVER, previewUntil = NEVER;
-    private boolean covered, seen;
+    private String covering; // the app that is in front of the lock screen
+    private boolean seen;
 
     /** The screen went on or off, or the phone was unlocked. */
     public void screenChanged(long now, boolean on) {
         wokeAt = now;
-        covered = false;
+        covering = null;
         touchedAt = asideFrom = asideUntil = musicButtonAt = previewUntil = NEVER;
         if (!on) seen = false;
     }
@@ -54,17 +55,21 @@ public final class Presence {
         // The touch was on a music button of the lock screen, so the lock screen is what is in front.
         musicButtonAt = now;
         touchedAt = asideFrom = asideUntil = NEVER;
-        covered = false;
+        covering = null;
     }
 
-    /** Another app opened a window that fills the screen: the camera, a call, an alarm. */
-    public void covered() {
-        covered = true;
+    /** An app has opened over the lock screen: the camera, a call, an alarm. */
+    public void covered(String app) {
+        covering = app;
     }
 
-    /** The lock screen itself is in front again. */
-    public void uncovered() {
-        covered = false;
+    /** That app is known to be done. If another one has come in front since, nothing changes. */
+    public void uncovered(String app) {
+        if (app != null && app.equals(covering)) covering = null;
+    }
+
+    public String covering() {
+        return covering;
     }
 
     public void preview(long now) {
@@ -83,7 +88,7 @@ public final class Presence {
             if (!locked) seen = false;
             return State.GONE;
         }
-        if (!awake || covered || call) return State.READY;
+        if (!awake || covering != null || call) return State.READY;
         if (now >= asideFrom && now < asideUntil) return State.ASIDE;
         seen = true;
         return State.SHOWN;

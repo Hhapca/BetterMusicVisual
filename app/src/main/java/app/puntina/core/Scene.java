@@ -27,7 +27,7 @@ public final class Scene {
 
     // The base: a rounded slab, turned a little.
     private static final float TOP = -0.10f, BOTTOM = -0.36f, BASE_X = 0.09f, BASE_Z = -0.10f, HALF_X = 1.17f, HALF_Z = 0.98f, ROUND = 0.10f;
-    private static final float TURN = 0.21f;
+    private static final float TURN = 0.21f, TURN_COS = (float) Math.cos(TURN), TURN_SIN = (float) Math.sin(TURN);
 
     /** Corners of the sleeve in the picture, in widths of the popup: top left, top right, bottom right, bottom left. */
     private static final float[] SLEEVE = {0.030f, 0.080f, 0.395f, 0.026f, 0.432f, 0.385f, 0.050f, 0.455f};
@@ -46,6 +46,26 @@ public final class Scene {
     private final int[] arm;         // colour of the arm, or one of the two below
     private static final int CLEAR = -1, SHADOW = -2;
     private float armAt = Float.NaN, armLift = Float.NaN;
+
+    /** What {@link #draw} changed. */
+    public static final int NOTHING = 0, RECORD = 1, EVERYTHING = 2;
+    /** The cells where the record shows: they change with every frame, all others only with the arm or the cover. */
+    public final int[] turning;
+    public int turningCount, firstRow, lastRow;
+    private final float[] waveSin, waveCos;
+    private float drawnAngle = Float.NaN;
+    private boolean stale = true;
+    private final float[] out = new float[3];
+
+    /** The letter for each brightness, worked out once. */
+    private static final byte[] LETTERS = new byte[1025];
+
+    static {
+        for (int i = 0; i < LETTERS.length; i++) {
+            double level = Math.min(1, Math.pow(i / 1024.0, 0.62) * 1.08);
+            LETTERS[i] = (byte) RAMP.charAt((int) Math.round(level * (RAMP.length() - 1)));
+        }
+    }
 
     private final float[] sleeveU, sleeveV; // place on the sleeve, NaN where it is not seen
 
@@ -74,13 +94,21 @@ public final class Scene {
         side = new float[n * 2];
         gain = new float[n * 2];
         shine = new float[n * 2];
-        for (int k = 0; k < n * 2; k++) paintStill(k);
+        turning = new int[n];
+        waveSin = new float[n * 2];
+        waveCos = new float[n * 2];
+        for (int k = 0; k < n * 2; k++) {
+            paintStill(k);
+            if (Float.isNaN(wave[k])) continue;
+            waveSin[k] = (float) Math.sin(wave[k]);
+            waveCos[k] = (float) Math.cos(wave[k]);
+        }
         setCover(Cover.generated(""));
     }
 
     public void setCover(Cover cover) {
         this.cover = cover;
-        float[] out = new float[3];
+        stale = true;
         for (int k = 0; k < n * 2; k++) {
             if (part[k] != FIXED) still[k] = vinylColour(k, cover.vinyl());
             if (Float.isNaN(sleeveU[k])) continue;
@@ -90,6 +118,11 @@ public final class Scene {
             float light = u > 0.975f || v < -0.975f ? 1.1f : 0.86f - 0.16f * u - 0.10f * v;
             still[k] = Palette.rgb(out[0] * light + 0.01f, out[1] * light + 0.01f, out[2] * light + 0.01f);
         }
+    }
+
+    /** Makes the next {@link #draw} draw everything, for a new surface. */
+    public void refresh() {
+        stale = true;
     }
 
     private float x(int k) {
@@ -111,9 +144,10 @@ public final class Scene {
 
     /** Distance to the outline of the base seen from above, negative inside. */
     private static float toBase(float x, float z) {
-        float c = (float) Math.cos(TURN), s = (float) Math.sin(TURN), dx = x - BASE_X, dz = z - BASE_Z;
-        float a = Math.abs(dx * c + dz * s) - HALF_X + ROUND, b = Math.abs(dz * c - dx * s) - HALF_Z + ROUND;
-        return (float) Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0) - ROUND;
+        float dx = x - BASE_X, dz = z - BASE_Z;
+        float a = Math.abs(dx * TURN_COS + dz * TURN_SIN) - HALF_X + ROUND, b = Math.abs(dz * TURN_COS - dx * TURN_SIN) - HALF_Z + ROUND;
+        if (a <= 0 || b <= 0) return Math.max(a, b) - ROUND;
+        return (float) Math.sqrt(a * a + b * b) - ROUND;
     }
 
     private void paintStill(int k) {
@@ -191,6 +225,7 @@ public final class Scene {
         // Turns the leaning square back into a straight one.
         float[] p = SLEEVE;
         float x = x(k), y = y(k), u = 0.5f, v = 0.5f;
+        if (x < 0.02f || x > 0.45f || y < 0.02f || y > 0.47f) return false; // nowhere near it
         for (int i = 0; i < 6; i++) {
             float ax = p[0] + (p[2] - p[0]) * u, ay = p[1] + (p[3] - p[1]) * u, bx = p[6] + (p[4] - p[6]) * u, by = p[7] + (p[5] - p[7]) * u;
             float ex = ax + (bx - ax) * v - x, ey = ay + (by - ay) * v - y;
@@ -234,47 +269,90 @@ public final class Scene {
 
     // ---- the arm ---------------------------------------------------------------------------------
 
-    private void placeArm(Deck deck) {
-        float first = Arm.angleFor(0.84f), last = Arm.angleFor(0.46f), rest = Arm.angleFor(1.13f);
-        float travel = deck.travel(), angle = rest + (first + (last - first) * deck.groove() - rest) * travel;
+    /** @return true if the arm has moved enough to see */
+    private boolean placeArm(Deck deck) {
+        float travel = deck.travel(), angle = REST + (FIRST + (LAST - FIRST) * deck.groove() - REST) * travel;
         // In between, the arm is raised.
         float lift = 0.10f * (float) Math.sin(Math.PI * travel);
-        if (Math.abs(angle - armAt) < 0.004f && Math.abs(lift - armLift) < 0.002f) return; // too little to see
+        if (Math.abs(angle - armAt) < 0.004f && Math.abs(lift - armLift) < 0.002f) return false;
         armAt = angle;
         armLift = lift;
         Arm shape = new Arm(angle, lift);
+        float sx = shape.needleX + 0.10f + lift, sz = shape.needleZ + 0.06f + lift;
         for (int k = 0; k < n * 2; k++) {
-            int c = shape.trace(EYE_X, EYE_Y, EYE_Z, sight(k, 0), sight(k, 1), sight(k, 2));
-            if (c < 0) {
-                double sx = (discX[k] - shape.needleX - 0.10 - lift) * 0.62, sz = discZ[k] - shape.needleZ - 0.06 - lift;
-                c = Math.hypot(sx, sz) < 0.17 ? SHADOW : CLEAR;
-            }
-            arm[k] = c;
+            float dx = (discX[k] - sx) * 0.62f, dz = discZ[k] - sz;
+            arm[k] = dx * dx + dz * dz < 0.17f * 0.17f ? SHADOW : CLEAR;
         }
+        // Lines of sight are only followed where the arm can be.
+        float[] box = {1, 1, 0, 0};
+        shape.reach((x, y, z, r) -> {
+            float depth = (EYE_Y - y) * DOWN + (EYE_Z - z) * AHEAD, m = r * ZOOM / depth * 1.1f + 1.5f / cols;
+            float px = 0.5f + SHIFT_X + ZOOM * (x - EYE_X) / depth;
+            float py = RATIO / 2 + SHIFT_Y - ZOOM * ((y - EYE_Y) * AHEAD - (z - EYE_Z) * DOWN) / depth;
+            box[0] = Math.min(box[0], px - m);
+            box[1] = Math.min(box[1], py - m);
+            box[2] = Math.max(box[2], px + m);
+            box[3] = Math.max(box[3], py + m);
+        });
+        int c0 = Math.max(0, (int) (box[0] * cols)), c1 = Math.min(cols - 1, (int) (box[2] * cols));
+        int r0 = Math.max(0, (int) (box[1] * cols / ASPECT)), r1 = Math.min(rows - 1, (int) (box[3] * cols / ASPECT));
+        for (int r = r0; r <= r1; r++) {
+            for (int k = (r * cols + c0) * 2; k <= (r * cols + c1) * 2 + 1; k++) {
+                int c = shape.trace(EYE_X, EYE_Y, EYE_Z, sight(k, 0), sight(k, 1), sight(k, 2));
+                if (c >= 0) arm[k] = c;
+            }
+        }
+        return true;
     }
+
+    private static final float FIRST = Arm.angleFor(0.84f), LAST = Arm.angleFor(0.46f), REST = Arm.angleFor(1.13f);
 
     // ---- each frame ------------------------------------------------------------------------------
 
-    public void draw(Deck deck) {
-        placeArm(deck);
-        float a = deck.angle(), cos = (float) Math.cos(a), sin = (float) Math.sin(a);
-        float[] out = new float[3];
-        for (int i = 0; i < n; i++) letter(i, colour(i * 2, a, cos, sin, out), colour(i * 2 + 1, a, cos, sin, out));
+    public int draw(Deck deck) {
+        boolean everything = placeArm(deck) | stale;
+        float a = deck.angle();
+        if (!everything && a == drawnAngle) return NOTHING;
+        stale = false;
+        drawnAngle = a;
+        float cos = (float) Math.cos(a), sin = (float) Math.sin(a);
+        float cos3 = (float) Math.cos(a * 3) * 0.06f, sin3 = (float) Math.sin(a * 3) * 0.06f;
+        if (everything) {
+            turningCount = 0;
+            for (int i = 0; i < n; i++) {
+                cell(i, cos, sin, cos3, sin3);
+                if (turns(i * 2) || turns(i * 2 + 1)) turning[turningCount++] = i;
+            }
+            firstRow = turningCount == 0 ? 0 : turning[0] / cols;
+            lastRow = turningCount == 0 ? 0 : turning[turningCount - 1] / cols;
+            return EVERYTHING;
+        }
+        for (int t = 0; t < turningCount; t++) cell(turning[t], cos, sin, cos3, sin3);
+        return RECORD;
     }
 
-    private int colour(int k, float a, float cos, float sin, float[] out) {
+    private boolean turns(int k) {
+        return arm[k] < 0 && !Float.isNaN(wave[k]);
+    }
+
+    private void cell(int i, float cos, float sin, float cos3, float sin3) {
+        letter(i, colour(i * 2, cos, sin, cos3, sin3), colour(i * 2 + 1, cos, sin, cos3, sin3));
+    }
+
+    private int colour(int k, float cos, float sin, float cos3, float sin3) {
         if (arm[k] >= 0) return arm[k];
         int c = still[k];
-        if (!Float.isNaN(wave[k])) {
-            float x = discX[k], z = discZ[k], q = (float) Math.sqrt(x * x + z * z);
-            if (q > LABEL) c = Palette.scale(c, 1 + 0.06f * (float) Math.sin(wave[k] - a * 3));
-            else c = label(q / LABEL, (x * cos + z * sin) / LABEL, (z * cos - x * sin) / LABEL, out);
+        if (turns(k)) {
+            float x = discX[k], z = discZ[k];
+            // A slow shimmer that turns with the record: 1 + 0.06 sin(wave - 3 angle)
+            if (x * x + z * z > LABEL * LABEL) c = Palette.scale(c, 1 + waveSin[k] * cos3 - waveCos[k] * sin3);
+            else c = label((float) Math.sqrt(x * x + z * z) / LABEL, (x * cos + z * sin) / LABEL, (z * cos - x * sin) / LABEL);
         }
         return arm[k] == SHADOW ? Palette.scale(c, 0.5f) : c;
     }
 
     /** The cover, a thin black ring, and a glow where the vinyl shows at the paper's edge. */
-    private int label(float q, float u, float v, float[] out) {
+    private int label(float q, float u, float v) {
         if (q > 0.975f) return cover.vinyl().labelEdge;
         if (q > 0.915f && q < 0.95f) return 0x111010;
         if (q < 0.055f) return q < 0.035f ? 0xE8E6E2 : 0x77736E;
@@ -284,11 +362,10 @@ public final class Scene {
 
     /** Brightness picks the letter. The paper keeps most of the colour, so the whole reads like a photograph. */
     private void letter(int i, int above, int below) {
-        int c = Palette.mix(above, below, 0.5f);
-        float r = (c >> 16 & 255) / 255f, g = (c >> 8 & 255) / 255f, b = (c & 255) / 255f;
-        double level = Math.min(1, Math.pow(Palette.luma(r, g, b), 0.62) * 1.08);
-        glyph[i] = (byte) RAMP.charAt((int) Math.round(level * (RAMP.length() - 1)));
-        ink[i] = Palette.rgb(r * 1.55f + 0.038f, g * 1.55f + 0.036f, b * 1.55f + 0.032f);
-        paper[i] = Palette.scale(c, 0.60f);
+        int r = (above >> 16 & 255) + (below >> 16 & 255) + 1 >> 1, g = (above >> 8 & 255) + (below >> 8 & 255) + 1 >> 1;
+        int b = (above & 255) + (below & 255) + 1 >> 1;
+        glyph[i] = LETTERS[(r * 299 + g * 587 + b * 114) * 1024 / 255000];
+        ink[i] = Math.min(255, (r * 397 >> 8) + 10) << 16 | Math.min(255, (g * 397 >> 8) + 9) << 8 | Math.min(255, (b * 397 >> 8) + 8);
+        paper[i] = (r * 154 >> 8) << 16 | (g * 154 >> 8) << 8 | b * 154 >> 8;
     }
 }

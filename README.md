@@ -39,7 +39,7 @@ Con un computer e il debug USB attivo puoi usare anche `adb install BetterMusicV
 
 - Trascina il popup per spostarlo. Pizzicalo, o tira l'angolo, per cambiarne la misura. Può essere alto al massimo metà schermo e resta dove lo lasci.
 - Tutto quello che sta fuori dal popup funziona come sempre. Con i comandi musicali il popup resta al suo posto; con gli altri tocchi, per esempio il PIN, si fa da parte e torna dopo qualche secondo.
-- Compare quando c'è musica e lo schermo è bloccato, e in pausa resta finché lo schermo non si spegne. Lascia il posto a chiamate, sveglie e fotocamera.
+- Compare quando c'è musica e lo schermo è bloccato, e in pausa resta finché lo schermo non si spegne. Lascia il posto a chiamate, sveglie, fotocamera e alle altre app che si aprono sopra la schermata di blocco. Dopo una chiamata o la fotocamera torna da solo, negli altri casi alla prossima accensione dello schermo.
 
 ### Il colore del vinile
 
@@ -49,7 +49,7 @@ I colori delle edizioni originali non sono disponibili senza internet, quindi ci
 
 ## Privacy
 
-BetterMusicVisual non ha il permesso di usare internet, non raccoglie dati e non conserva quello che ascolti. Titolo, artista e copertina arrivano dal player già attivo sul telefono e restano in memoria solo per disegnare il popup. Il contenuto delle altre notifiche non viene letto. Il servizio di accessibilità non può leggere lo schermo: riceve solo l'avviso che si è aperta un'altra finestra, per farsi da parte.
+BetterMusicVisual non ha il permesso di usare internet, non raccoglie dati e non conserva quello che ascolti. Titolo, artista e copertina arrivano dal player già attivo sul telefono e restano in memoria solo per disegnare il popup. Il contenuto delle altre notifiche non viene letto. Il servizio di accessibilità non può leggere lo schermo: riceve solo il nome dell'app che ha aperto una finestra, per farsi da parte.
 
 ## Compilare
 
@@ -85,7 +85,7 @@ BetterMusicVisual collects nothing: titles and covers come from the player alrea
 
 ## Licenze
 
-Il codice è distribuito con [licenza MIT](LICENSE). I font inclusi, non modificati, hanno la licenza SIL Open Font 1.1:
+Il codice è distribuito con [licenza MIT](LICENSE). I font inclusi hanno la licenza SIL Open Font 1.1. JetBrains Mono è ridotto ai caratteri che servono:
 
 - JetBrains Mono, © 2020 The JetBrains Mono Project Authors ([testo](app/src/main/assets/mono-OFL.txt))
 - League Gothic, © 2010 The League Gothic Project Authors ([testo](app/src/main/assets/band-OFL.txt))

@@ -85,6 +85,26 @@ final class Arm {
         };
     }
 
+    interface Reach {
+        /** The arm goes no further than r from this point, or on a line between two such points. */
+        void at(float x, float y, float z, float r);
+    }
+
+    /** Names points that together enclose the whole arm. */
+    void reach(Reach to) {
+        for (Rod r : rods) {
+            to.at(r.from[0], r.from[1], r.from[2], r.radius);
+            to.at(r.from[0] + r.along[0], r.from[1] + r.along[1], r.from[2] + r.along[2], r.radius);
+        }
+        for (Box b : boxes) {
+            for (int corner = 0; corner < 8; corner++) {
+                float[] p = b.middle.clone();
+                for (int a = 0; a < 3; a++) for (int k = 0; k < 3; k++) p[k] += b.axes[a][k] * b.half[a] * ((corner >> a & 1) * 2 - 1);
+                to.at(p[0], p[1], p[2], 0);
+            }
+        }
+    }
+
     /** Direction of the arm that puts the needle at this distance from the centre of the record. */
     static float angleFor(float radius) {
         double far = Math.hypot(PIVOT_X, PIVOT_Z);

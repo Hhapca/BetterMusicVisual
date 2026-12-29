@@ -104,6 +104,10 @@ final class Popup {
         return shown;
     }
 
+    boolean isAttached() {
+        return attached;
+    }
+
     /** What is playing, or sample words while nothing is. */
     void refresh(boolean preview) {
         boolean demo = preview && !Now.playing;

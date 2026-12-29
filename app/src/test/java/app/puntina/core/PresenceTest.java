@@ -82,7 +82,7 @@ public class PresenceTest {
 
     @Test
     public void aMusicButtonProvesTheLockScreenIsInFront() {
-        p.covered(); // some phones report a window that hides nothing
+        p.covered("some.app");
         assertEquals(READY, at(5000));
         p.touchedBeside(5000);
         p.musicMoved(5300);
@@ -90,14 +90,47 @@ public class PresenceTest {
     }
 
     @Test
-    public void cameraAndCallsHideItUntilTheyAreOver() {
-        p.touchedBeside(5000);
-        p.covered();
-        assertEquals(READY, at(30000));
-        p.uncovered();
-        assertEquals(SHOWN, at(30000));
-        assertEquals(READY, p.state(31000, true, true, true, true, true));
-        p.covered();
+    public void cameraHidesItUntilItIsClosed() {
+        p.touchedBeside(5000); // swipe to the camera
+        p.covered("camera");
+        assertEquals(READY, at(5100));
+        assertEquals(READY, at(60000));
+        p.uncovered("camera");
+        assertEquals(SHOWN, at(60000));
+    }
+
+    @Test
+    public void photosOpenedFromTheCameraStayInFront() {
+        p.covered("camera");
+        p.covered("photos");
+        p.uncovered("camera"); // the camera was closed because the photos are open
+        assertEquals(READY, at(5000));
+        p.uncovered(null);
+        assertEquals(READY, at(5000));
+    }
+
+    @Test
+    public void callHidesItWhileItLasts() {
+        assertEquals(SHOWN, at(5000));
+        assertEquals(READY, p.state(6000, true, true, true, true, true));
+        assertEquals(READY, p.state(7000, true, false, true, true, true)); // the player pauses for it
+        assertEquals(SHOWN, at(8000));
+    }
+
+    @Test
+    public void afterAnAlarmTheMusicBringsItBack() {
+        assertEquals(SHOWN, at(5000));
+        p.covered("clock");
+        p.musicMoved(5010); // paused by the alarm, not by a touch
+        assertEquals(READY, paused(5010));
+        p.touchedBeside(20000); // dismiss
+        p.musicMoved(20400);    // and the music goes on
+        assertEquals(SHOWN, at(20400));
+    }
+
+    @Test
+    public void nextWakeStartsAfresh() {
+        p.covered("maps");
         p.screenChanged(40000, false);
         p.screenChanged(50000, true);
         assertEquals(SHOWN, at(50000));

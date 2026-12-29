@@ -2,6 +2,14 @@
 <!-- There is no INTERNET permission on purpose: what you listen to cannot leave the phone. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- To tell real apps, such as the camera, from parts of the system: real apps have an icon. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+
     <uses-feature android:glEsVersion="0x00020000" android:required="true" />
 
     <application

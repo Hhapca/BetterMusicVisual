@@ -40,11 +40,12 @@ public final class MusicService extends NotificationListenerService {
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
-    private final List<MediaController> controllers = new ArrayList<>();
+    private final List<Player> players = new ArrayList<>();
 
     private MediaSessionManager sessions;
     private ComponentName self;
-    private MediaController current;
+    private Player current;
+    private MediaMetadata lastSong;
     private boolean connected;
     private String songKey = "", album = "";
     private int lastState = PlaybackState.STATE_NONE;
@@ -52,22 +53,45 @@ public final class MusicService extends NotificationListenerService {
     private int coverJob;
     private final MediaSessionManager.OnActiveSessionsChangedListener onSessions = this::follow;
 
-    private final MediaController.Callback onPlayer = new MediaController.Callback() {
+    /** A player and the last things it said. Asking it again would copy the cover each time. */
+    private final class Player extends MediaController.Callback {
+        final MediaController controller;
+        PlaybackState state;
+        MediaMetadata song;
+
+        Player(MediaController controller) {
+            this.controller = controller;
+            controller.registerCallback(this, main);
+            state = controller.getPlaybackState();
+            song = controller.getMetadata();
+        }
+
         @Override
         public void onPlaybackStateChanged(PlaybackState state) {
+            this.state = state;
             refresh();
         }
 
         @Override
-        public void onMetadataChanged(MediaMetadata metadata) {
+        public void onMetadataChanged(MediaMetadata song) {
+            this.song = song;
             refresh();
         }
 
         @Override
         public void onSessionDestroyed() {
+            state = null;
             refresh();
         }
-    };
+
+        boolean isPlaying() {
+            return state != null && state.getState() == PlaybackState.STATE_PLAYING && song != null && !title(song).isEmpty();
+        }
+
+        boolean isPaused() {
+            return state != null && state.getState() == PlaybackState.STATE_PAUSED;
+        }
+    }
 
     private final Runnable settleStopped = () -> {
         Now.playing = false;
@@ -107,35 +131,39 @@ public final class MusicService extends NotificationListenerService {
         connected = false;
         sessions.removeOnActiveSessionsChangedListener(onSessions);
         main.removeCallbacksAndMessages(null);
-        for (MediaController c : controllers) c.unregisterCallback(onPlayer);
-        controllers.clear();
+        for (Player p : players) p.controller.unregisterCallback(p);
+        players.clear();
         current = null;
+        lastSong = null;
         settleStopped.run();
     }
 
     private void follow(List<MediaController> active) {
-        for (MediaController c : controllers) c.unregisterCallback(onPlayer);
-        controllers.clear();
-        if (active != null) controllers.addAll(active);
-        for (MediaController c : controllers) c.registerCallback(onPlayer, main);
+        List<Player> before = new ArrayList<>(players);
+        players.clear();
+        if (active != null) {
+            for (MediaController c : active) {
+                Player known = null;
+                for (Player p : before) if (p.controller.getSessionToken().equals(c.getSessionToken())) known = p;
+                if (known != null) before.remove(known);
+                players.add(known != null ? known : new Player(c));
+            }
+        }
+        for (Player p : before) p.controller.unregisterCallback(p);
         refresh();
     }
 
     private void refresh() {
-        MediaController pick = null;
-        for (MediaController c : controllers) {
-            if (isPlaying(c)) {
-                pick = c;
+        Player pick = null;
+        for (Player p : players) {
+            if (p.isPlaying()) {
+                pick = p;
                 break;
             }
         }
         boolean playing = pick != null;
-        if (pick == null && current != null) {
-            // Nothing plays: stay with the player that was last heard, if it is still there.
-            for (MediaController c : controllers) {
-                if (c.getSessionToken().equals(current.getSessionToken())) pick = c;
-            }
-        }
+        // Nothing plays: stay with the player that was last heard, if it is still there.
+        if (pick == null && players.contains(current)) pick = current;
         current = pick;
         if (pick != null) read(pick);
 
@@ -143,20 +171,9 @@ public final class MusicService extends NotificationListenerService {
         if (playing) {
             Now.playing = true;
         } else if (Now.playing) {
-            main.postDelayed(settleStopped, isPaused(current) ? PAUSE_GRACE_MS : GAP_GRACE_MS);
+            main.postDelayed(settleStopped, current != null && current.isPaused() ? PAUSE_GRACE_MS : GAP_GRACE_MS);
         }
         Now.changed(); // also while paused: the song can change then too
-    }
-
-    private static boolean isPlaying(MediaController c) {
-        PlaybackState s = c.getPlaybackState();
-        MediaMetadata m = c.getMetadata();
-        return s != null && s.getState() == PlaybackState.STATE_PLAYING && m != null && !title(m).isEmpty();
-    }
-
-    private static boolean isPaused(MediaController c) {
-        PlaybackState s = c == null ? null : c.getPlaybackState();
-        return s != null && s.getState() == PlaybackState.STATE_PAUSED;
     }
 
     private static String title(MediaMetadata m) {
@@ -171,9 +188,10 @@ public final class MusicService extends NotificationListenerService {
         return "";
     }
 
-    private void read(MediaController c) {
-        MediaMetadata m = c.getMetadata();
-        PlaybackState s = c.getPlaybackState();
+    private void read(Player p) {
+        MediaController c = p.controller;
+        MediaMetadata m = p.song;
+        PlaybackState s = p.state;
         if (m == null) return;
         String title = title(m);
         String artist = first(m, MediaMetadata.METADATA_KEY_ARTIST, MediaMetadata.METADATA_KEY_ALBUM_ARTIST,
@@ -197,7 +215,8 @@ public final class MusicService extends NotificationListenerService {
             main.removeCallbacks(giveUpOnCover);
             main.postDelayed(giveUpOnCover, COVER_GRACE_MS);
         }
-        findCover(c, m);
+        if (m != lastSong || coverSource == null) findCover(c, m);
+        lastSong = m;
     }
 
     // ---- the cover ------------------------------------------------------------------------------
@@ -267,7 +286,7 @@ public final class MusicService extends NotificationListenerService {
     @Override
     public void onNotificationPosted(StatusBarNotification n) {
         // Only of interest while a song still has no cover.
-        if (coverSource == null && current != null && n.getPackageName().equals(current.getPackageName())) refresh();
+        if (coverSource == null && current != null && n.getPackageName().equals(current.controller.getPackageName())) refresh();
     }
 
     private interface Maker {

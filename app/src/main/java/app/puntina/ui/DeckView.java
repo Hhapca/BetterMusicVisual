@@ -16,6 +16,7 @@ import android.opengl.GLES20;
 import android.opengl.GLUtils;
 import android.os.Handler;
 import android.os.HandlerThread;
+import android.os.SystemClock;
 import android.util.Log;
 import android.view.TextureView;
 import app.puntina.core.Cover;
@@ -33,7 +34,8 @@ import java.nio.FloatBuffer;
  */
 public final class DeckView extends TextureView implements TextureView.SurfaceTextureListener {
     private static final String TAG = "BetterMusicVisual";
-    private static final long FRAME_MS = 33, RESTING_MS = 500;
+    /** The slow turn needs no more than a film; the real speed gets a little more. */
+    private static final long SLOW_FRAME_MS = 40, REAL_FRAME_MS = 32;
 
     private static final String VERTEX =
             "attribute vec2 p; uniform vec2 grid; varying vec2 at;"
@@ -59,6 +61,9 @@ public final class DeckView extends TextureView implements TextureView.SurfaceTe
     private volatile boolean running;
     /** Set for the preview on the setup screen, when no music plays. */
     private volatile boolean demo;
+    private volatile long frameMs = SLOW_FRAME_MS;
+    /** Nothing moves, so nothing is drawn until {@link #wake}. */
+    private volatile boolean resting = true;
 
     // Used on the drawing thread only.
     private EGLDisplay display;
@@ -70,18 +75,19 @@ public final class DeckView extends TextureView implements TextureView.SurfaceTe
     private Cover shown;
     private ByteBuffer inkBytes, paperBytes;
     private long last;
-    private boolean fresh = true;
+    private boolean fresh = true, open;
 
     public DeckView(Context context, Typeface font, int screenWidth, boolean realSpeed) {
         super(context);
         this.font = font;
         this.screenWidth = screenWidth;
-        deck.setRpm(realSpeed ? Deck.REAL : Deck.SLOW);
+        setRealSpeed(realSpeed);
         setSurfaceTextureListener(this);
     }
 
     public void setRealSpeed(boolean real) {
         deck.setRpm(real ? Deck.REAL : Deck.SLOW);
+        frameMs = real ? REAL_FRAME_MS : SLOW_FRAME_MS;
     }
 
     public void setDemo(boolean demo) {
@@ -99,9 +105,9 @@ public final class DeckView extends TextureView implements TextureView.SurfaceTe
         }
     }
 
-    /** Draws at once, for example when music starts again. */
+    /** Goes on drawing, for example when music starts again. */
     public void wake() {
-        if (thread == null || !running) return;
+        if (thread == null || !running || !resting) return;
         thread.removeCallbacks(frame);
         thread.post(frame);
     }
@@ -122,7 +128,8 @@ public final class DeckView extends TextureView implements TextureView.SurfaceTe
     public void onSurfaceTextureSizeChanged(SurfaceTexture texture, int w, int h) {
         if (thread == null) return;
         thread.post(() -> resize(w, h));
-        wake();
+        thread.removeCallbacks(frame);
+        if (running) thread.post(frame);
     }
 
     @Override
@@ -234,29 +241,43 @@ public final class DeckView extends TextureView implements TextureView.SurfaceTe
         return b;
     }
 
-    /** A new size gets a new grid with letters of the same size. */
+    /** A new size gets a new grid with letters of the same size. The same size again keeps the old one. */
     private void resize(int w, int h) {
-        scene = new Scene(Math.round(Scene.ACROSS_SCREEN * w / (float) screenWidth));
-        shown = null;
-        int cells = scene.cols * scene.rows;
-        inkBytes = ByteBuffer.allocateDirect(cells * 4);
-        paperBytes = ByteBuffer.allocateDirect(cells * 4);
+        int cols = Math.round(Scene.ACROSS_SCREEN * w / (float) screenWidth);
+        if (scene == null || scene.cols != cols) {
+            scene = new Scene(cols);
+            shown = null;
+            inkBytes = ByteBuffer.allocateDirect(scene.cols * scene.rows * 4);
+            paperBytes = ByteBuffer.allocateDirect(scene.cols * scene.rows * 4);
+        }
+        scene.refresh();
         bind(0, inkTexture, GLES20.GL_NEAREST);
+        room();
         bind(1, paperTexture, GLES20.GL_NEAREST);
+        room();
         GLES20.glViewport(0, 0, w, h);
         GLES20.glUniform2f(at("grid"), scene.cols, scene.cols * Scene.RATIO / Scene.ASPECT);
         GLES20.glUniform2f(at("size"), scene.cols, scene.rows);
+        open = true;
+    }
+
+    private void room() {
+        GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, scene.cols, scene.rows, 0,
+                GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, null);
     }
 
     private final Runnable frame = new Runnable() {
         @Override
         public void run() {
             Handler mine = thread;
-            if (mine == null || scene == null || !running) return;
+            if (mine == null || !open || !running) return;
+            long began = SystemClock.uptimeMillis();
             boolean playing = demo || Now.playing;
+            resting = false;
             draw(playing);
             mine.removeCallbacks(this);
-            mine.postDelayed(this, playing || !deck.still() ? FRAME_MS : RESTING_MS);
+            if (playing || !deck.still()) mine.postAtTime(this, began + frameMs);
+            else resting = true;
         }
     };
 
@@ -275,26 +296,39 @@ public final class DeckView extends TextureView implements TextureView.SurfaceTe
             shown = cover;
             scene.setCover(cover);
         }
-        scene.draw(deck);
-        for (int i = 0, k = 0; i < scene.glyph.length; i++, k += 4) {
-            int a = scene.ink[i], b = scene.paper[i];
-            inkBytes.put(k, (byte) (a >> 16)).put(k + 1, (byte) (a >> 8)).put(k + 2, (byte) a).put(k + 3, scene.glyph[i]);
-            paperBytes.put(k, (byte) (b >> 16)).put(k + 1, (byte) (b >> 8)).put(k + 2, (byte) b).put(k + 3, (byte) 255);
+        int changed = scene.draw(deck);
+        if (changed == Scene.NOTHING) return;
+        if (changed == Scene.EVERYTHING) {
+            for (int i = 0; i < scene.glyph.length; i++) pack(i);
+            upload(0, scene.rows);
+        } else {
+            for (int t = 0; t < scene.turningCount; t++) pack(scene.turning[t]);
+            upload(scene.firstRow, scene.lastRow - scene.firstRow + 1);
         }
-        upload(0, inkBytes);
-        upload(1, paperBytes);
         GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
         if (!EGL14.eglSwapBuffers(display, surface)) Log.w(TAG, "Picture not shown: " + EGL14.eglGetError());
     }
 
-    private void upload(int unit, ByteBuffer pixels) {
-        GLES20.glActiveTexture(GLES20.GL_TEXTURE0 + unit);
-        GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, scene.cols, scene.rows, 0,
-                GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, pixels);
+    private void pack(int i) {
+        inkBytes.putInt(i * 4, scene.ink[i] << 8 | scene.glyph[i]);
+        paperBytes.putInt(i * 4, scene.paper[i] << 8 | 255);
+    }
+
+    private void upload(int row, int rows) {
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
+        send(inkBytes, row, rows);
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE1);
+        send(paperBytes, row, rows);
+    }
+
+    private void send(ByteBuffer pixels, int row, int rows) {
+        pixels.position(row * scene.cols * 4);
+        GLES20.glTexSubImage2D(GLES20.GL_TEXTURE_2D, 0, 0, row, scene.cols, rows, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, pixels);
+        pixels.position(0);
     }
 
     private void close() {
-        scene = null;
+        open = false; // the grid is kept: next time the popup is there at once
         EGL14.eglMakeCurrent(display, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT);
         EGL14.eglDestroySurface(display, surface);
         EGL14.eglDestroyContext(display, context);

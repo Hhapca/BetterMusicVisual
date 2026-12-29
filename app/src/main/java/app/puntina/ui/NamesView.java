@@ -26,8 +26,10 @@ final class NamesView extends View {
 
     /** @param tint colour of the record, for the artist's name */
     void setNames(String title, String artist, int tint) {
-        this.title = title.trim().toUpperCase(Locale.getDefault());
-        this.artist = artist.trim().toUpperCase(Locale.getDefault());
+        String newTitle = title.trim().toUpperCase(Locale.getDefault()), newArtist = artist.trim().toUpperCase(Locale.getDefault());
+        if (newTitle.equals(this.title) && newArtist.equals(this.artist) && artistPaint.getColor() == (0xFF000000 | tint)) return;
+        this.title = newTitle;
+        this.artist = newArtist;
         artistPaint.setColor(0xFF000000 | tint);
         setContentDescription(title + ", " + artist);
         invalidate();
