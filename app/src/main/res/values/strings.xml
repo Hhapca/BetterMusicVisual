@@ -15,6 +15,7 @@
     <string name="blocked_text">Android does this with apps that do not come from a store. Try the switch once, then open the app info, tap the three dots at the top right and choose “Allow restricted settings”. It is needed only once. Then come back here.</string>
     <string name="open_app_info">Open app info</string>
     <string name="option_enabled">Turntable on</string>
+    <string name="option_videos">Also for videos (YouTube and similar)</string>
     <string name="option_keep_on">Keep the screen on while music plays</string>
     <string name="option_real_speed">Real LP speed (33⅓)</string>
     <string name="preview">Preview</string>

@@ -2,6 +2,9 @@ package app.puntina.music;
 
 import android.app.Notification;
 import android.content.ComponentName;
+import android.content.SharedPreferences;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
@@ -19,7 +22,9 @@ import android.os.SystemClock;
 import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
 import android.util.Log;
+import app.puntina.Prefs;
 import app.puntina.core.Cover;
+import app.puntina.core.Players;
 import app.puntina.core.Vinyl;
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -31,7 +36,8 @@ import java.util.concurrent.Executors;
 /**
  * Follows the media sessions of every player on the phone and keeps {@link Now} up to date.
  */
-public final class MusicService extends NotificationListenerService {
+public final class MusicService extends NotificationListenerService
+        implements SharedPreferences.OnSharedPreferenceChangeListener {
     private static final String TAG = "BetterMusicVisual";
     /** Between two songs players stop for a moment: do not react to that. A real pause shows sooner. */
     private static final long GAP_GRACE_MS = 2500, PAUSE_GRACE_MS = 700;
@@ -56,11 +62,13 @@ public final class MusicService extends NotificationListenerService {
     /** A player and the last things it said. Asking it again would copy the cover each time. */
     private final class Player extends MediaController.Callback {
         final MediaController controller;
+        final boolean video;
         PlaybackState state;
         MediaMetadata song;
 
         Player(MediaController controller) {
             this.controller = controller;
+            video = isVideoApp(controller.getPackageName());
             controller.registerCallback(this, main);
             state = controller.getPlaybackState();
             song = controller.getMetadata();
@@ -85,12 +93,28 @@ public final class MusicService extends NotificationListenerService {
         }
 
         boolean isPlaying() {
-            return state != null && state.getState() == PlaybackState.STATE_PLAYING && song != null && !title(song).isEmpty();
+            if (state == null || state.getState() != PlaybackState.STATE_PLAYING || song == null || title(song).isEmpty()) return false;
+            return !video || Prefs.get(MusicService.this, Prefs.VIDEOS);
         }
 
         boolean isPaused() {
             return state != null && state.getState() == PlaybackState.STATE_PAUSED;
         }
+    }
+
+    private boolean isVideoApp(String app) {
+        boolean saysVideo = false;
+        try {
+            saysVideo = getPackageManager().getApplicationInfo(app, 0).category == ApplicationInfo.CATEGORY_VIDEO;
+        } catch (PackageManager.NameNotFoundException e) {
+            // An app without an icon: nothing is known about it.
+        }
+        return Players.isVideo(app, saysVideo);
+    }
+
+    @Override
+    public void onSharedPreferenceChanged(SharedPreferences prefs, String key) {
+        if (Prefs.VIDEOS.equals(key)) refresh();
     }
 
     private final Runnable settleStopped = () -> {
@@ -106,6 +130,7 @@ public final class MusicService extends NotificationListenerService {
         try {
             sessions.addOnActiveSessionsChangedListener(onSessions, self, main);
             connected = true;
+            Prefs.of(this).registerOnSharedPreferenceChangeListener(this);
             follow(sessions.getActiveSessions(self));
         } catch (SecurityException e) {
             // Some phones connect the service a moment before the access is really there.
@@ -129,6 +154,7 @@ public final class MusicService extends NotificationListenerService {
     private void disconnect() {
         if (!connected) return;
         connected = false;
+        Prefs.of(this).unregisterOnSharedPreferenceChangeListener(this);
         sessions.removeOnActiveSessionsChangedListener(onSessions);
         main.removeCallbacksAndMessages(null);
         for (Player p : players) p.controller.unregisterCallback(p);

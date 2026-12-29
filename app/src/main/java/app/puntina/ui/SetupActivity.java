@@ -24,7 +24,7 @@ import app.puntina.Prefs;
 import app.puntina.R;
 import app.puntina.music.MusicService;
 
-/** Two permissions, three switches, one preview. */
+/** Two permissions, four switches, one preview. */
 public final class SetupActivity extends Activity {
     private static final int CREAM = 0xFFFFF6E8, SOFT = 0xFFC9BBA8, AMBER = 0xFFFFB562, GREEN = 0xFFA6D189, CARD = 0xFF231A13;
 
@@ -73,6 +73,7 @@ public final class SetupActivity extends Activity {
         }
 
         page.addView(option(Prefs.ENABLED, R.string.option_enabled), gap(24));
+        page.addView(option(Prefs.VIDEOS, R.string.option_videos), gap(4));
         page.addView(option(Prefs.KEEP_ON, R.string.option_keep_on), gap(4));
         page.addView(option(Prefs.REAL_SPEED, R.string.option_real_speed), gap(4));
 

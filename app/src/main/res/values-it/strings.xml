@@ -13,6 +13,7 @@
     <string name="blocked_text">Android lo fa con le app che non arrivano da uno store. Prova una volta l’interruttore, poi apri le informazioni dell’app, tocca i tre puntini in alto a destra e scegli “Consenti impostazioni con limitazioni”. Basta farlo una volta. Poi torna qui.</string>
     <string name="open_app_info">Apri informazioni app</string>
     <string name="option_enabled">Giradischi attivo</string>
+    <string name="option_videos">Anche per i video (YouTube e simili)</string>
     <string name="option_keep_on">Schermo sempre acceso con la musica</string>
     <string name="option_real_speed">Velocità reale di un LP (33⅓ giri)</string>
     <string name="preview">Anteprima</string>
