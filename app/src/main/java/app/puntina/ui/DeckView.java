@@ -276,8 +276,13 @@ public final class DeckView extends TextureView implements TextureView.SurfaceTe
             resting = false;
             draw(playing);
             mine.removeCallbacks(this);
-            if (playing || !deck.still()) mine.postAtTime(this, began + frameMs);
-            else resting = true;
+            if (playing || !deck.still()) {
+                mine.postAtTime(this, began + frameMs);
+                return;
+            }
+            resting = true;
+            // Music or a new cover that came in just now found the drawing busy and did not wake it.
+            if (demo || Now.playing || Now.cover != null && Now.cover != shown) mine.post(this);
         }
     };
 

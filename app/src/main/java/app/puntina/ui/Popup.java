@@ -11,6 +11,7 @@ import android.os.Build;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.ViewOutlineProvider;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
@@ -30,7 +31,7 @@ final class Popup {
 
     private final Context context;
     private final WindowManager windows;
-    private final Runnable touchedBeside;
+    private final Runnable touchedBeside, tapped;
     private final WindowManager.LayoutParams window;
     private final DeckView deck;
     private final NamesView names;
@@ -47,9 +48,10 @@ final class Popup {
     private Hold hold = Hold.NOTHING;
     private float downX, downY, startLeft, startTop, startWidth, startSpan;
 
-    Popup(Context context, Runnable touchedBeside) {
+    Popup(Context context, Runnable touchedBeside, Runnable tapped) {
         this.context = context;
         this.touchedBeside = touchedBeside;
+        this.tapped = tapped;
         windows = context.getSystemService(WindowManager.class);
         windows.getDefaultDisplay().getRealSize(screen);
 
@@ -279,8 +281,17 @@ final class Popup {
             case MotionEvent.ACTION_MOVE:
                 moved(e);
                 return true;
-            case MotionEvent.ACTION_POINTER_UP:
             case MotionEvent.ACTION_UP:
+                if (hold == Hold.MOVE && isTap(e)) {
+                    hold = Hold.NOTHING;
+                    left = startLeft;
+                    top = startTop;
+                    settle();
+                    tapped.run();
+                    return true;
+                }
+                // fall through
+            case MotionEvent.ACTION_POINTER_UP:
             case MotionEvent.ACTION_CANCEL:
                 if (hold != Hold.NOTHING) {
                     settle();
@@ -291,6 +302,12 @@ final class Popup {
             default:
                 return true;
         }
+    }
+
+    private boolean isTap(MotionEvent e) {
+        int slop = ViewConfiguration.get(context).getScaledTouchSlop();
+        return Math.hypot(e.getRawX() - downX, e.getRawY() - downY) < slop
+                && e.getEventTime() - e.getDownTime() < ViewConfiguration.getLongPressTimeout();
     }
 
     private void moved(MotionEvent e) {

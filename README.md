@@ -38,8 +38,8 @@ Con un computer e il debug USB attivo puoi usare anche `adb install BetterMusicV
 ## Uso
 
 - Trascina il popup per spostarlo. Pizzicalo, o tira l'angolo, per cambiarne la misura. Può essere alto al massimo metà schermo e resta dove lo lasci.
-- Tutto quello che sta fuori dal popup funziona come sempre. Con i comandi musicali il popup resta al suo posto; con gli altri tocchi, per esempio il PIN, si fa da parte e torna dopo qualche secondo.
-- Compare quando c'è musica e lo schermo è bloccato, e in pausa resta finché lo schermo non si spegne. Lascia il posto a chiamate, sveglie, fotocamera e alle altre app che si aprono sopra la schermata di blocco. Dopo una chiamata o la fotocamera torna da solo, negli altri casi alla prossima accensione dello schermo.
+- Tutto quello che sta fuori dal popup funziona come sempre. Con i comandi musicali il popup resta al suo posto; con gli altri tocchi, per esempio il PIN, si fa da parte e torna dopo qualche secondo. Se nel frattempo è d'intralcio, toccalo: si sposta di nuovo.
+- Compare quando c'è musica e lo schermo è bloccato, e in pausa resta finché lo schermo non si spegne. Lascia il posto a chiamate, sveglie, fotocamera e alle altre app che si aprono sopra la schermata di blocco. Dopo una chiamata, una sveglia o la fotocamera torna da solo, negli altri casi alla prossima accensione dello schermo.
 
 ### Il colore del vinile
 

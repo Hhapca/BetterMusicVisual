@@ -9,7 +9,9 @@ import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.hardware.camera2.CameraManager;
+import android.media.AudioAttributes;
 import android.media.AudioManager;
+import android.media.AudioPlaybackConfiguration;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -22,6 +24,7 @@ import app.puntina.core.Presence;
 import app.puntina.music.Now;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -46,7 +49,8 @@ public final class PopupService extends AccessibilityService implements Now.List
     private static final long CAMERA_REST_MS = 1000;
     private final Set<String> camerasInUse = new HashSet<>();
     private final Map<String, Boolean> withIcon = new HashMap<>();
-    private String cameraApp, callApp;
+    private String cameraApp, ringingApp;
+    private boolean alarmRings;
 
     /** Shows the popup for a moment over whatever is open. False if the service is switched off. */
     static boolean preview() {
@@ -70,7 +74,7 @@ public final class PopupService extends AccessibilityService implements Now.List
 
     @Override
     protected void onServiceConnected() {
-        popup = new Popup(this, this::touchedBeside);
+        popup = new Popup(this, this::touchedBeside, this::tapped);
         IntentFilter screen = new IntentFilter(Intent.ACTION_SCREEN_ON);
         screen.addAction(Intent.ACTION_SCREEN_OFF);
         screen.addAction(Intent.ACTION_USER_PRESENT);
@@ -83,6 +87,7 @@ public final class PopupService extends AccessibilityService implements Now.List
             getSystemService(AudioManager.class).addOnModeChangedListener(getMainExecutor(), listener);
         }
         getSystemService(CameraManager.class).registerAvailabilityCallback(onCamera, main);
+        getSystemService(AudioManager.class).registerAudioPlaybackCallback(onSounds, main);
         running = this;
         update();
     }
@@ -99,6 +104,7 @@ public final class PopupService extends AccessibilityService implements Now.List
             Prefs.of(this).unregisterOnSharedPreferenceChangeListener(this);
             unregisterReceiver(onScreen);
             getSystemService(CameraManager.class).unregisterAvailabilityCallback(onCamera);
+            getSystemService(AudioManager.class).unregisterAudioPlaybackCallback(onSounds);
             popup.remove();
         }
         return super.onUnbind(intent);
@@ -106,9 +112,32 @@ public final class PopupService extends AccessibilityService implements Now.List
 
     private void callChanged(int mode) {
         debug("call mode " + mode);
-        if (mode == AudioManager.MODE_NORMAL) {
-            presence.uncovered(callApp); // the call is over
-            callApp = null;
+        ringingChanged();
+    }
+
+    /** Which kinds of sound are playing on the phone. The app only looks for an alarm. */
+    private final AudioManager.AudioPlaybackCallback onSounds = new AudioManager.AudioPlaybackCallback() {
+        @Override
+        public void onPlaybackConfigChanged(List<AudioPlaybackConfiguration> sounds) {
+            boolean alarm = false;
+            for (AudioPlaybackConfiguration sound : sounds) {
+                alarm |= sound.getAudioAttributes().getUsage() == AudioAttributes.USAGE_ALARM;
+            }
+            if (alarm == alarmRings) return;
+            alarmRings = alarm;
+            debug(alarm ? "alarm rings" : "alarm is over");
+            ringingChanged();
+        }
+    };
+
+    private boolean ringing() {
+        return alarmRings || getSystemService(AudioManager.class).getMode() != AudioManager.MODE_NORMAL;
+    }
+
+    private void ringingChanged() {
+        if (!ringing()) {
+            presence.rangOut(SystemClock.elapsedRealtime(), ringingApp);
+            ringingApp = null;
         }
         update();
     }
@@ -119,19 +148,25 @@ public final class PopupService extends AccessibilityService implements Now.List
         update();
     }
 
+    private void tapped() {
+        presence.tapped(SystemClock.elapsedRealtime());
+        update();
+    }
+
     /** Only the name of the app is looked at. */
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) {
         CharSequence from = event.getPackageName();
-        // Nearly always there is nothing to do, so the cheapest question comes first.
-        if (from == null || !popup.isAttached() || !locked()) return;
+        if (from == null) return;
         String app = from.toString();
-        debug("window of " + app);
         // The player may refresh its own window behind the lock screen.
         if (app.equals(getPackageName()) || app.equals(Now.app) || !hasIcon(app)) return;
-        presence.covered(app);
-        if (getSystemService(AudioManager.class).getMode() != AudioManager.MODE_NORMAL) callApp = app;
-        if (!camerasInUse.isEmpty()) cameraApp = app;
+        boolean locked = locked();
+        presence.opened(SystemClock.elapsedRealtime(), app, locked, !camerasInUse.isEmpty());
+        if (!locked) return;
+        debug("window of " + app + ", in front: " + presence.covering());
+        if (ringing()) ringingApp = presence.covering();
+        if (!camerasInUse.isEmpty()) cameraApp = presence.covering();
         update();
     }
 
@@ -162,7 +197,7 @@ public final class PopupService extends AccessibilityService implements Now.List
     private void cameraClosed() {
         if (!camerasInUse.isEmpty()) return; // only turned from front to back
         debug("camera closed");
-        presence.uncovered(cameraApp);
+        presence.uncovered(SystemClock.elapsedRealtime(), cameraApp);
         update();
     }
 
@@ -198,8 +233,7 @@ public final class PopupService extends AccessibilityService implements Now.List
     private void update() {
         long now = SystemClock.elapsedRealtime();
         boolean awake = getSystemService(PowerManager.class).isInteractive();
-        boolean call = getSystemService(AudioManager.class).getMode() != AudioManager.MODE_NORMAL;
-        Presence.State state = presence.state(now, Prefs.get(this, Prefs.ENABLED), Now.playing, locked(), awake, call);
+        Presence.State state = presence.state(now, Prefs.get(this, Prefs.ENABLED), Now.playing, locked(), awake, ringing());
         if (state != last) debug(last + " -> " + state);
         last = state;
         switch (state) {

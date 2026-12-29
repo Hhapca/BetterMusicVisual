@@ -22,6 +22,11 @@ public class PresenceTest {
         return p.state(now, true, true, true, true, false);
     }
 
+    /** A window of an app that was not open before the phone was locked. */
+    private void open(String app) {
+        p.opened(2000, app, true, false);
+    }
+
     private Presence.State paused(long now) {
         return p.state(now, true, false, true, true, false);
     }
@@ -59,8 +64,8 @@ public class PresenceTest {
     public void comesBackByItselfAfterAnyOtherTouch() {
         p.touchedBeside(5000);
         assertEquals(ASIDE, at(5500));
-        assertEquals(ASIDE, at(8990));
-        assertEquals(SHOWN, at(9000));
+        assertEquals(ASIDE, at(5000 + Presence.REST - 10));
+        assertEquals(SHOWN, at(5000 + Presence.REST));
     }
 
     @Test
@@ -74,6 +79,28 @@ public class PresenceTest {
     }
 
     @Test
+    public void tapOnThePopupMakesRoomWhenItIsInTheWayOfThePin() {
+        p.touchedBeside(5000); // swipe up
+        assertEquals(SHOWN, at(14000)); // someone thinks about the PIN for a while
+        p.tapped(14000);
+        assertEquals(ASIDE, at(14000));
+        assertEquals(ASIDE, at(18000));
+        p.tapped(25000);
+        assertEquals(ASIDE, at(25100));
+    }
+
+    @Test
+    public void tapOnThePopupDoesNothingWhileOneJustLooksAtIt() {
+        assertEquals(SHOWN, at(5000));
+        p.tapped(6000);
+        assertEquals(SHOWN, at(6100));
+        p.touchedBeside(7000); // the next button
+        p.musicMoved(7200);
+        p.tapped(9000);
+        assertEquals(SHOWN, at(9100));
+    }
+
+    @Test
     public void songThatEndsByItselfDoesNotDisturbThePin() {
         p.touchedBeside(5000);
         p.musicMoved(8500); // too late to be an answer to that touch
@@ -82,7 +109,7 @@ public class PresenceTest {
 
     @Test
     public void aMusicButtonProvesTheLockScreenIsInFront() {
-        p.covered("some.app");
+        open("some.app");
         assertEquals(READY, at(5000));
         p.touchedBeside(5000);
         p.musicMoved(5300);
@@ -92,20 +119,20 @@ public class PresenceTest {
     @Test
     public void cameraHidesItUntilItIsClosed() {
         p.touchedBeside(5000); // swipe to the camera
-        p.covered("camera");
+        open("camera");
         assertEquals(READY, at(5100));
         assertEquals(READY, at(60000));
-        p.uncovered("camera");
+        p.uncovered(60000, "camera");
         assertEquals(SHOWN, at(60000));
     }
 
     @Test
     public void photosOpenedFromTheCameraStayInFront() {
-        p.covered("camera");
-        p.covered("photos");
-        p.uncovered("camera"); // the camera was closed because the photos are open
+        open("camera");
+        open("photos");
+        p.uncovered(3000, "camera"); // the camera was closed because the photos are open
         assertEquals(READY, at(5000));
-        p.uncovered(null);
+        p.uncovered(4000, null);
         assertEquals(READY, at(5000));
     }
 
@@ -118,9 +145,24 @@ public class PresenceTest {
     }
 
     @Test
+    public void lateWordFromThePhoneAppDoesNotHideItAgain() {
+        p.opened(6000, "phone", true, false);
+        assertEquals(READY, p.state(6000, true, true, true, true, true));
+        p.rangOut(30000, "phone");
+        assertEquals(SHOWN, at(30000));
+        p.opened(38000, "phone", true, false); // "call ended"
+        assertEquals(SHOWN, at(38000));
+        p.opened(38000, "chat", true, false); // any other app does count
+        assertEquals(READY, at(38000));
+        p.rangOut(50000, null);
+        p.opened(51000, "phone", true, false);
+        assertEquals("phone", p.covering());
+    }
+
+    @Test
     public void afterAnAlarmTheMusicBringsItBack() {
         assertEquals(SHOWN, at(5000));
-        p.covered("clock");
+        open("clock");
         p.musicMoved(5010); // paused by the alarm, not by a touch
         assertEquals(READY, paused(5010));
         p.touchedBeside(20000); // dismiss
@@ -129,8 +171,41 @@ public class PresenceTest {
     }
 
     @Test
+    public void cameraStartedByAKeyWhileTheScreenGoesOnStaysInFront() {
+        p.screenChanged(10000, false);
+        p.opened(20000, "camera", true, false);
+        p.screenChanged(20100, true); // the news about the screen can come second
+        assertEquals(READY, at(20200));
+    }
+
+    @Test
+    public void appUnderTheLockScreenDoesNotCount() {
+        p.opened(500, "chat", false, false);
+        p.screenChanged(10000, false);
+        p.opened(10200, "chat", true, false);
+        p.screenChanged(20000, true);
+        assertEquals(SHOWN, at(20500));
+        p.opened(30000, "camera", true, true);
+        assertEquals(READY, at(30000));
+        p.uncovered(40000, "camera");
+        p.opened(41500, "chat", true, false); // it stirs when the camera goes
+        assertEquals(SHOWN, at(41600));
+        p.opened(60000, "chat", true, false); // but a call in it, later, does count
+        assertEquals(READY, at(60000));
+    }
+
+    @Test
+    public void cameraThatWasOpenBeforeLockingStillCounts() {
+        p.opened(500, "camera", false, true);
+        p.screenChanged(10000, false);
+        p.screenChanged(20000, true);
+        p.opened(21000, "camera", true, true);
+        assertEquals(READY, at(21000));
+    }
+
+    @Test
     public void nextWakeStartsAfresh() {
-        p.covered("maps");
+        open("maps");
         p.screenChanged(40000, false);
         p.screenChanged(50000, true);
         assertEquals(SHOWN, at(50000));
@@ -192,7 +267,7 @@ public class PresenceTest {
             now += p.next(now);
             assertTrue(i < 5);
         }
-        assertEquals(9000, now);
+        assertEquals(5000 + Presence.REST, now);
         assertEquals(SHOWN, at(now));
     }
 }
